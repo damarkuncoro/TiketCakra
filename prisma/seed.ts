@@ -206,8 +206,15 @@ async function createTickets() {
     });
 
     // Buat history untuk setiap tiket
-    await prisma.ticketHistory.create({
-      data: {
+    await prisma.ticketHistory.upsert({
+      where: {
+        ticketId_timestamp: {
+          ticketId: createdTicket.id,
+          timestamp: ticket.createdAt
+        }
+      },
+      update: {},
+      create: {
         ticketId: createdTicket.id,
         timestamp: ticket.createdAt,
         changedBy: 'Sistem',
@@ -218,8 +225,15 @@ async function createTickets() {
 
     // Tambah history khusus untuk tiket tertentu
     if (ticket.ticketNumber === 'TKT-002') {
-      await prisma.ticketHistory.create({
-        data: {
+      await prisma.ticketHistory.upsert({
+        where: {
+          ticketId_timestamp: {
+            ticketId: createdTicket.id,
+            timestamp: new Date('2024-07-21T11:05:00Z')
+          }
+        },
+        update: {},
+        create: {
           ticketId: createdTicket.id,
           timestamp: new Date('2024-07-21T11:05:00Z'),
           changedBy: 'Admin',
@@ -228,8 +242,15 @@ async function createTickets() {
         }
       });
 
-      await prisma.ticketHistory.create({
-        data: {
+      await prisma.ticketHistory.upsert({
+        where: {
+          ticketId_timestamp: {
+            ticketId: createdTicket.id,
+            timestamp: new Date('2024-07-21T11:15:00Z')
+          }
+        },
+        update: {},
+        create: {
           ticketId: createdTicket.id,
           timestamp: new Date('2024-07-21T11:15:00Z'),
           changedBy: 'Admin',

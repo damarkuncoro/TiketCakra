@@ -10,7 +10,6 @@ import TicketsPage from './components/TicketsPage';
 import CustomersPage from './components/CustomersPage';
 import SettingsPage from './components/SettingsPage';
 import { useCustomers, useTickets } from './lib/hooks';
-import { connectDatabase } from './lib/database';
 
 export type TicketSaveData = Omit<Ticket, 'id' | 'createdAt' | 'history' | 'resolution' | 'category'> & { 
   category?: string;
@@ -47,7 +46,7 @@ const App: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [currentPage, setCurrentPage] = useState('dashboard');
   const [prefillData, setPrefillData] = useState<Partial<TicketSaveData> | null>(null);
-  const [dbConnected, setDbConnected] = useState(false);
+
   
   const [theme, setTheme] = useState(() => {
     const storedTheme = localStorage.getItem('theme');
@@ -66,20 +65,7 @@ const App: React.FC = () => {
     localStorage.setItem('theme', theme);
   }, [theme]);
   
-  // Initialize database connection
-  useEffect(() => {
-    const initDatabase = async () => {
-      try {
-        await connectDatabase();
-        setDbConnected(true);
-        console.log('Database connected successfully');
-      } catch (error) {
-        console.error('Failed to connect to database:', error);
-      }
-    };
-    
-    initDatabase();
-  }, []);
+
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
@@ -275,24 +261,7 @@ const App: React.FC = () => {
       );
     }
     
-    // Show database connection status
-    if (!dbConnected) {
-      return (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="text-yellow-500 mb-4">
-              <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
-              </svg>
-            </div>
-            <p className="text-yellow-600 dark:text-yellow-400 mb-2">Menghubungkan ke database...</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Mohon tunggu sebentar
-            </p>
-          </div>
-        </div>
-      );
-    }
+
 
     switch (currentPage) {
         case 'dashboard':
