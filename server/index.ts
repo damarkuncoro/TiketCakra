@@ -3,6 +3,7 @@ import cors from 'cors';
 import dotenv from 'dotenv';
 import { customerRoutes } from './routes/customers';
 import { ticketRoutes } from './routes/tickets';
+import { authRoutes } from './routes/auth';
 import { connectDatabase } from '../lib/database';
 
 // Load environment variables
@@ -21,6 +22,7 @@ app.use(express.urlencoded({ extended: true }));
 /**
  * Routes
  */
+app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/tickets', ticketRoutes);
 

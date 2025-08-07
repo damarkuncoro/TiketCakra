@@ -84,7 +84,22 @@ model TicketResolution {
   @@map("ticket_resolutions")
 }
 
+// Model untuk user/admin
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  email     String   @unique
+  password  String   // hashed dengan bcrypt
+  role      String   @default("ADMIN") // ADMIN, OPERATOR
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("users")
+}
+
 // Konstanta untuk validasi (akan digunakan di aplikasi)
 // TicketStatus: OPEN, IN_PROGRESS, CLOSED
 // Priority: LOW, MEDIUM, HIGH  
 // HistoryType: LOG, MESSAGE
+// UserRole: ADMIN, OPERATOR

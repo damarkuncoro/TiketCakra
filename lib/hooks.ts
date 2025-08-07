@@ -124,7 +124,16 @@ export function useTickets() {
       setLoading(true);
       setError(null);
       const data = await ticketApi.getAll();
-      setTickets(data);
+      
+      // Transform data untuk menambahkan customerName dari relasi customer
+      const transformedTickets = data.map((ticket: any) => ({
+        ...ticket,
+        customerName: ticket.customer?.name || 'Unknown Customer',
+        createdAt: ticket.createdAt,
+        updatedAt: ticket.updatedAt
+      }));
+      
+      setTickets(transformedTickets);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat data tiket');
     } finally {
@@ -138,9 +147,16 @@ export function useTickets() {
   const createTicket = useCallback(async (data: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt' | 'customer' | 'history' | 'resolution'>) => {
     try {
       setError(null);
-      const newTicket = await ticketApi.create(data);
-      setTickets(prev => [newTicket, ...prev]);
-      return newTicket;
+      const newTicket: any = await ticketApi.create(data);
+      
+      // Transform data untuk menambahkan customerName
+      const transformedTicket = {
+        ...newTicket,
+        customerName: newTicket.customer?.name || 'Unknown Customer'
+      };
+      
+      setTickets(prev => [transformedTicket, ...prev]);
+      return transformedTicket;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Gagal membuat tiket';
       setError(errorMessage);
@@ -154,11 +170,18 @@ export function useTickets() {
   const updateTicket = useCallback(async (id: string, data: Partial<Ticket>) => {
     try {
       setError(null);
-      const updatedTicket = await ticketApi.update(id, data);
+      const updatedTicket: any = await ticketApi.update(id, data);
+      
+      // Transform data untuk menambahkan customerName
+      const transformedTicket = {
+        ...updatedTicket,
+        customerName: updatedTicket.customer?.name || 'Unknown Customer'
+      };
+      
       setTickets(prev => prev.map(ticket => 
-        ticket.id === id ? updatedTicket : ticket
+        ticket.id === id ? transformedTicket : ticket
       ));
-      return updatedTicket;
+      return transformedTicket;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Gagal mengupdate tiket';
       setError(errorMessage);
@@ -188,11 +211,18 @@ export function useTickets() {
     try {
       setError(null);
       await ticketApi.addResolution(id, resolutionData);
-      const closedTicket = await ticketApi.getById(id);
+      const closedTicket: any = await ticketApi.getById(id);
+      
+      // Transform data untuk menambahkan customerName
+      const transformedTicket = {
+        ...closedTicket,
+        customerName: closedTicket.customer?.name || 'Unknown Customer'
+      };
+      
       setTickets(prev => prev.map(ticket => 
-        ticket.id === id ? closedTicket : ticket
+        ticket.id === id ? transformedTicket : ticket
       ));
-      return closedTicket;
+      return transformedTicket;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Gagal menutup tiket';
       setError(errorMessage);
@@ -248,8 +278,15 @@ export function useTicket(ticketId: string | null) {
     try {
       setLoading(true);
       setError(null);
-      const data = await ticketApi.getById(id);
-      setTicket(data);
+      const data: any = await ticketApi.getById(id);
+      
+      // Transform data untuk menambahkan customerName
+      const transformedTicket = {
+        ...data,
+        customerName: data.customer?.name || 'Unknown Customer'
+      };
+      
+      setTicket(transformedTicket);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal memuat detail tiket');
     } finally {

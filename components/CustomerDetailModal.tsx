@@ -10,12 +10,14 @@ interface CustomerDetailModalProps {
 }
 
 const DetailItem: React.FC<{ label: string; value?: string | number; icon: string }> = ({ label, value, icon }) => (
-    <div>
-        <dt className="flex items-center text-sm font-medium text-gray-500 dark:text-gray-400">
-            <Icon name={icon} className="h-4 w-4 mr-2" />
-            {label}
-        </dt>
-        <dd className="mt-1 text-sm text-gray-900 dark:text-white">{value || '-'}</dd>
+    <div className="flex items-start space-x-2 md:space-x-3">
+        <div className="flex-shrink-0 mt-1">
+            <Icon name={icon} className="w-3 h-3 md:w-4 md:h-4 text-gray-400" />
+        </div>
+        <div className="min-w-0 flex-1">
+            <dt className="text-xs md:text-sm font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+            <dd className="mt-1 text-sm md:text-sm text-gray-900 dark:text-gray-100 break-words">{value || '-'}</dd>
+        </div>
     </div>
 );
 
@@ -43,21 +45,21 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tic
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 z-50">
       <div className="absolute inset-0 md:left-64 bg-white dark:bg-gray-800 flex flex-col">
-        <div className="flex justify-between items-center p-6 border-b border-gray-200 dark:border-gray-700">
-          <div>
-            <h2 className="text-2xl font-bold text-gray-800 dark:text-white">{customer.name}</h2>
+        <div className="flex justify-between items-center p-3 md:p-6 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex-1 min-w-0">
+            <h2 className="text-lg md:text-2xl font-bold text-gray-800 dark:text-white truncate">{customer.name}</h2>
             <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">{customer.customerNumber}</p>
           </div>
-          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300">
-            <Icon name="fas fa-times" className="w-6 h-6" />
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 ml-3">
+            <Icon name="fas fa-times" className="w-5 h-5 md:w-6 md:h-6" />
           </button>
         </div>
         
-        <div className="flex-1 overflow-y-auto p-6 space-y-6">
+        <div className="flex-1 overflow-y-auto p-3 md:p-6 space-y-4 md:space-y-6">
             {/* Customer Details */}
-            <div className="bg-gray-50 dark:bg-gray-900/50 p-6 rounded-lg">
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Data Pelanggan</h3>
-                <dl className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-4">
+            <div className="bg-gray-50 dark:bg-gray-900/50 p-3 md:p-6 rounded-lg">
+                <h3 className="text-base md:text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3 md:mb-4">Data Pelanggan</h3>
+                <dl className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-4 md:gap-x-6 gap-y-3 md:gap-y-4">
                     <DetailItem label="Tanggal Berlangganan" value={new Date(customer.subscriptionDate).toLocaleDateString('id-ID')} icon="fas fa-calendar-alt" />
                     <DetailItem label="No. Telepon" value={customer.phoneNumber} icon="fas fa-phone-alt" />
                     <DetailItem label="NPWP" value={customer.taxId} icon="fas fa-id-card" />
@@ -71,8 +73,10 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tic
 
             {/* Ticket History */}
             <div>
-                <h3 className="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-4">Riwayat Tiket ({tickets.length})</h3>
-                <div className="border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
+                <h3 className="text-base md:text-lg font-semibold text-gray-800 dark:text-gray-200 mb-3 md:mb-4">Riwayat Tiket ({tickets.length})</h3>
+                
+                {/* Desktop Table */}
+                <div className="hidden md:block border border-gray-200 dark:border-gray-700 rounded-lg overflow-hidden">
                     <div className="max-h-60 overflow-y-auto">
                         {tickets.length > 0 ? (
                             <table className="w-full text-sm">
@@ -104,18 +108,44 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tic
                         )}
                     </div>
                 </div>
+
+                {/* Mobile Cards */}
+                <div className="md:hidden space-y-3 max-h-60 overflow-y-auto">
+                    {tickets.length > 0 ? (
+                        tickets.map(ticket => (
+                            <div key={ticket.id} className="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-3">
+                                <div className="flex justify-between items-start mb-2">
+                                    <div className="flex-1">
+                                        <p className="font-mono text-sm text-gray-700 dark:text-gray-300">{ticket.id}</p>
+                                        <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{ticket.category}</p>
+                                    </div>
+                                    <div className="text-right space-y-1">
+                                        <div><PriorityBadge priority={ticket.priority} /></div>
+                                        <div><StatusBadge status={ticket.status} /></div>
+                                    </div>
+                                </div>
+                                <p className="text-xs text-gray-500 dark:text-gray-400">{new Date(ticket.createdAt).toLocaleDateString('id-ID')}</p>
+                            </div>
+                        ))
+                    ) : (
+                        <div className="text-center py-8 text-gray-500 dark:text-gray-400 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg">
+                            <p className="text-sm">Tidak ada riwayat tiket untuk pelanggan ini.</p>
+                        </div>
+                    )}
+                </div>
             </div>
         </div>
 
-        <div className="p-4 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex justify-end space-x-3">
-          <button type="button" onClick={onClose} className="px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500 transition-colors">Tutup</button>
+        <div className="p-3 md:p-4 bg-gray-50 dark:bg-gray-800 border-t border-gray-200 dark:border-gray-700 flex flex-col sm:flex-row justify-end gap-3 sm:gap-3">
+          <button type="button" onClick={onClose} className="px-4 md:px-6 py-2 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 dark:bg-gray-600 dark:text-gray-200 dark:hover:bg-gray-500 transition-colors order-2 sm:order-1">Tutup</button>
           <button 
             type="button" 
             onClick={() => onCreateTicket(customer)} 
-            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors flex items-center"
+            className="px-4 md:px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-colors flex items-center justify-center order-1 sm:order-2"
           >
             <Icon name="fas fa-plus-circle" className="mr-2 h-4 w-4" />
-            Buat Tiket untuk Pelanggan Ini
+            <span className="hidden sm:inline">Buat Tiket untuk Pelanggan Ini</span>
+            <span className="sm:hidden">Buat Tiket</span>
           </button>
         </div>
       </div>

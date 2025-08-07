@@ -63,3 +63,19 @@ export interface Customer {
     totalTickets?: number;
     openTickets?: number;
 }
+
+export interface User {
+  id: string;
+  username: string;
+  email: string;
+  role: 'ADMIN' | 'OPERATOR';
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AuthState {
+  isAuthenticated: boolean;
+  user: User | null;
+  token: string | null;
+}

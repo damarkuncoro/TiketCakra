@@ -3,6 +3,22 @@ import { Customer, Ticket, TicketHistory, TicketResolution } from '../types';
 const API_BASE_URL = 'http://localhost:3001/api';
 
 /**
+ * Utility function untuk mendapatkan headers dengan Authorization token
+ */
+function getAuthHeaders(): HeadersInit {
+  const token = localStorage.getItem('authToken');
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+  
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  return headers;
+}
+
+/**
  * Utility function untuk handle API responses
  */
 async function handleResponse<T>(response: Response): Promise<T> {
@@ -21,7 +37,9 @@ export const customerApi = {
    * Mendapatkan semua customers
    */
   async getAll(): Promise<Customer[]> {
-    const response = await fetch(`${API_BASE_URL}/customers`);
+    const response = await fetch(`${API_BASE_URL}/customers`, {
+      headers: getAuthHeaders(),
+    });
     return handleResponse<Customer[]>(response);
   },
 
@@ -29,7 +47,9 @@ export const customerApi = {
    * Mendapatkan customer berdasarkan ID
    */
   async getById(id: string): Promise<Customer> {
-    const response = await fetch(`${API_BASE_URL}/customers/${id}`);
+    const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
+      headers: getAuthHeaders(),
+    });
     return handleResponse<Customer>(response);
   },
 
@@ -39,9 +59,7 @@ export const customerApi = {
   async create(customer: Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>): Promise<Customer> {
     const response = await fetch(`${API_BASE_URL}/customers`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(customer),
     });
     return handleResponse<Customer>(response);
@@ -53,9 +71,7 @@ export const customerApi = {
   async update(id: string, customer: Partial<Customer>): Promise<Customer> {
     const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(customer),
     });
     return handleResponse<Customer>(response);
@@ -67,6 +83,7 @@ export const customerApi = {
   async delete(id: string): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/customers/${id}`, {
       method: 'DELETE',
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Network error' }));
@@ -83,7 +100,9 @@ export const ticketApi = {
    * Mendapatkan semua tickets
    */
   async getAll(): Promise<Ticket[]> {
-    const response = await fetch(`${API_BASE_URL}/tickets`);
+    const response = await fetch(`${API_BASE_URL}/tickets`, {
+      headers: getAuthHeaders(),
+    });
     return handleResponse<Ticket[]>(response);
   },
 
@@ -91,7 +110,9 @@ export const ticketApi = {
    * Mendapatkan ticket berdasarkan ID
    */
   async getById(id: string): Promise<Ticket> {
-    const response = await fetch(`${API_BASE_URL}/tickets/${id}`);
+    const response = await fetch(`${API_BASE_URL}/tickets/${id}`, {
+      headers: getAuthHeaders(),
+    });
     return handleResponse<Ticket>(response);
   },
 
@@ -101,9 +122,7 @@ export const ticketApi = {
   async create(ticket: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt' | 'customer' | 'history' | 'resolution'>): Promise<Ticket> {
     const response = await fetch(`${API_BASE_URL}/tickets`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(ticket),
     });
     return handleResponse<Ticket>(response);
@@ -115,9 +134,7 @@ export const ticketApi = {
   async update(id: string, ticket: Partial<Ticket>): Promise<Ticket> {
     const response = await fetch(`${API_BASE_URL}/tickets/${id}`, {
       method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(ticket),
     });
     return handleResponse<Ticket>(response);
@@ -129,9 +146,7 @@ export const ticketApi = {
   async addHistory(ticketId: string, history: Omit<TicketHistory, 'id' | 'ticketId' | 'timestamp'>): Promise<TicketHistory> {
     const response = await fetch(`${API_BASE_URL}/tickets/${ticketId}/history`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(history),
     });
     return handleResponse<TicketHistory>(response);
@@ -143,9 +158,7 @@ export const ticketApi = {
   async addResolution(ticketId: string, resolution: Omit<TicketResolution, 'id' | 'ticketId' | 'closedAt'>): Promise<TicketResolution> {
     const response = await fetch(`${API_BASE_URL}/tickets/${ticketId}/resolution`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(resolution),
     });
     return handleResponse<TicketResolution>(response);
@@ -157,6 +170,7 @@ export const ticketApi = {
   async delete(id: string): Promise<void> {
     const response = await fetch(`${API_BASE_URL}/tickets/${id}`, {
       method: 'DELETE',
+      headers: getAuthHeaders(),
     });
     if (!response.ok) {
       const error = await response.json().catch(() => ({ error: 'Network error' }));
@@ -173,7 +187,9 @@ export const healthApi = {
    * Cek status server
    */
   async check(): Promise<{ status: string; message: string }> {
-    const response = await fetch(`${API_BASE_URL}/health`);
+    const response = await fetch(`${API_BASE_URL}/health`, {
+      headers: getAuthHeaders(),
+    });
     return handleResponse<{ status: string; message: string }>(response);
   },
 };

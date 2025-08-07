@@ -1,27 +1,42 @@
 import { Router } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { z } from 'zod';
+import { authenticateToken } from '../middleware/auth';
 
 const router = Router();
 const prisma = new PrismaClient();
+
+// Apply authentication middleware to all routes
+router.use(authenticateToken);
 
 /**
  * Validation schema untuk customer
  */
 const createCustomerSchema = z.object({
-  customerNumber: z.string().min(1),
-  name: z.string().min(1),
-  subscriptionDate: z.string().datetime(),
-  speed: z.string().min(1),
-  price: z.number().positive(),
+  customerNumber: z.string().min(1, 'Customer number is required'),
+  name: z.string().min(1, 'Name is required'),
+  subscriptionDate: z.string().datetime('Invalid date format'),
+  speed: z.string().min(1, 'Speed is required'),
+  price: z.number().int('Price must be an integer').positive('Price must be positive'),
   taxId: z.string().optional(),
-  phoneNumber: z.string().min(1),
-  address: z.string().min(1),
+  phoneNumber: z.string().min(1, 'Phone number is required'),
+  address: z.string().min(1, 'Address is required'),
   topology: z.string().optional(),
   notes: z.string().optional(),
 });
 
-const updateCustomerSchema = createCustomerSchema.partial();
+const updateCustomerSchema = z.object({
+  customerNumber: z.string().min(1, 'Customer number is required').optional(),
+  name: z.string().min(1, 'Name is required').optional(),
+  subscriptionDate: z.string().datetime('Invalid date format').optional(),
+  speed: z.string().min(1, 'Speed is required').optional(),
+  price: z.number().int('Price must be an integer').positive('Price must be positive').optional(),
+  taxId: z.string().optional(),
+  phoneNumber: z.string().min(1, 'Phone number is required').optional(),
+  address: z.string().min(1, 'Address is required').optional(),
+  topology: z.string().optional(),
+  notes: z.string().optional(),
+});
 
 /**
  * GET /api/customers - Mendapatkan semua customers
@@ -74,11 +89,21 @@ router.post('/', async (req, res) => {
   try {
     const validatedData = createCustomerSchema.parse(req.body);
     
+    const customerData = {
+      customerNumber: validatedData.customerNumber,
+      name: validatedData.name,
+      subscriptionDate: new Date(validatedData.subscriptionDate),
+      speed: validatedData.speed,
+      price: validatedData.price,
+      phoneNumber: validatedData.phoneNumber,
+      address: validatedData.address,
+      ...(validatedData.taxId && { taxId: validatedData.taxId }),
+      ...(validatedData.topology && { topology: validatedData.topology }),
+      ...(validatedData.notes && { notes: validatedData.notes }),
+    };
+    
     const customer = await prisma.customer.create({
-      data: {
-        ...validatedData,
-        subscriptionDate: new Date(validatedData.subscriptionDate)
-      }
+      data: customerData
     });
     
     res.status(201).json(customer);
@@ -99,9 +124,37 @@ router.put('/:id', async (req, res) => {
     const { id } = req.params;
     const validatedData = updateCustomerSchema.parse(req.body);
     
-    const updateData: any = { ...validatedData };
-    if (validatedData.subscriptionDate) {
+    const updateData: Record<string, any> = {};
+    
+    if (validatedData.customerNumber !== undefined) {
+      updateData.customerNumber = validatedData.customerNumber;
+    }
+    if (validatedData.name !== undefined) {
+      updateData.name = validatedData.name;
+    }
+    if (validatedData.subscriptionDate !== undefined) {
       updateData.subscriptionDate = new Date(validatedData.subscriptionDate);
+    }
+    if (validatedData.speed !== undefined) {
+      updateData.speed = validatedData.speed;
+    }
+    if (validatedData.price !== undefined) {
+      updateData.price = validatedData.price;
+    }
+    if (validatedData.phoneNumber !== undefined) {
+      updateData.phoneNumber = validatedData.phoneNumber;
+    }
+    if (validatedData.address !== undefined) {
+      updateData.address = validatedData.address;
+    }
+    if (validatedData.taxId !== undefined) {
+      updateData.taxId = validatedData.taxId;
+    }
+    if (validatedData.topology !== undefined) {
+      updateData.topology = validatedData.topology;
+    }
+    if (validatedData.notes !== undefined) {
+      updateData.notes = validatedData.notes;
     }
     
     const customer = await prisma.customer.update({

@@ -5,6 +5,8 @@ import { Icon } from './Icon';
 interface SidebarProps {
   currentPage: string;
   onNavigate: (page: string) => void;
+  isOpen: boolean;
+  onToggle: () => void;
 }
 
 interface NavItemProps {
@@ -13,14 +15,16 @@ interface NavItemProps {
   label: string;
   currentPage: string;
   onNavigate: (page: string) => void;
+  onClose?: () => void;
 }
 
-const NavItem: React.FC<NavItemProps> = ({ page, icon, label, currentPage, onNavigate }) => (
+const NavItem: React.FC<NavItemProps> = ({ page, icon, label, currentPage, onNavigate, onClose }) => (
   <a
     href="#"
     onClick={(e) => {
       e.preventDefault();
       onNavigate(page);
+      onClose?.();
     }}
     className={`flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors duration-200 ${
       currentPage === page
@@ -34,29 +38,55 @@ const NavItem: React.FC<NavItemProps> = ({ page, icon, label, currentPage, onNav
 );
 
 
-const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate }) => {
+const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate, isOpen, onToggle }) => {
   return (
-    <div className="flex-shrink-0 w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col">
-      <div className="flex items-center justify-center h-20 border-b border-gray-200 dark:border-gray-700">
-        <Icon name="fas fa-wifi" className="h-8 w-8 text-blue-500" />
-        <h1 className="ml-3 text-2xl font-bold text-gray-800 dark:text-white">SupportNet</h1>
+    <>
+      {/* Mobile overlay */}
+      {isOpen && (
+        <div 
+          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
+          onClick={onToggle}
+        />
+      )}
+      
+      {/* Sidebar */}
+      <div className={`
+        fixed lg:static inset-y-0 left-0 z-50 lg:z-auto
+        flex-shrink-0 w-64 bg-white dark:bg-gray-800 
+        border-r border-gray-200 dark:border-gray-700 
+        flex flex-col transform transition-transform duration-300 ease-in-out
+        ${isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}
+      `}>
+        <div className="flex items-center justify-between h-20 px-4 border-b border-gray-200 dark:border-gray-700">
+          <div className="flex items-center">
+            <Icon name="fas fa-wifi" className="h-8 w-8 text-blue-500" />
+            <h1 className="ml-3 text-xl lg:text-2xl font-bold text-gray-800 dark:text-white">SupportNet</h1>
+          </div>
+          {/* Close button for mobile */}
+          <button
+            onClick={onToggle}
+            className="lg:hidden p-2 rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
+          >
+            <Icon name="fas fa-times" className="h-5 w-5" />
+          </button>
+        </div>
+        <nav className="flex-1 px-4 py-6 space-y-2">
+          <NavItem page="dashboard" icon="fas fa-tachometer-alt" label="Dashboard" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
+          <NavItem page="tickets" icon="fas fa-ticket-alt" label="Tiket" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
+          <NavItem page="customers" icon="fas fa-users" label="Pelanggan" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
+          <NavItem page="settings" icon="fas fa-cog" label="Pengaturan" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
+        </nav>
+        <div className="p-4 border-t border-gray-200 dark:border-gray-700">
+           <div className="flex items-center">
+              <img className="h-10 w-10 rounded-full object-cover" src="https://picsum.photos/100" alt="User" />
+              <div className="ml-3">
+                 <p className="text-sm font-semibold text-gray-800 dark:text-white">Admin</p>
+                 <p className="text-xs text-gray-500 dark:text-gray-400">Online</p>
+              </div>
+           </div>
+        </div>
       </div>
-      <nav className="flex-1 px-4 py-6 space-y-2">
-        <NavItem page="dashboard" icon="fas fa-tachometer-alt" label="Dashboard" currentPage={currentPage} onNavigate={onNavigate} />
-        <NavItem page="tickets" icon="fas fa-ticket-alt" label="Tiket" currentPage={currentPage} onNavigate={onNavigate} />
-        <NavItem page="customers" icon="fas fa-users" label="Pelanggan" currentPage={currentPage} onNavigate={onNavigate} />
-        <NavItem page="settings" icon="fas fa-cog" label="Pengaturan" currentPage={currentPage} onNavigate={onNavigate} />
-      </nav>
-      <div className="p-4 border-t border-gray-200 dark:border-gray-700">
-         <div className="flex items-center">
-            <img className="h-10 w-10 rounded-full object-cover" src="https://picsum.photos/100" alt="User" />
-            <div className="ml-3">
-               <p className="text-sm font-semibold text-gray-800 dark:text-white">Admin</p>
-               <p className="text-xs text-gray-500 dark:text-gray-400">Online</p>
-            </div>
-         </div>
-      </div>
-    </div>
+    </>
   );
 };
 

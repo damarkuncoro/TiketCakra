@@ -9,7 +9,9 @@ import AnalyticsCharts from './components/AnalyticsCharts';
 import TicketsPage from './components/TicketsPage';
 import CustomersPage from './components/CustomersPage';
 import SettingsPage from './components/SettingsPage';
+import LoginPage from './components/LoginPage';
 import { useCustomers, useTickets } from './lib/hooks';
+import { AuthProvider, useAuth } from './contexts/AuthContext';
 
 export type TicketSaveData = Omit<Ticket, 'id' | 'createdAt' | 'history' | 'resolution' | 'category'> & { 
   category?: string;
@@ -18,7 +20,11 @@ export type TicketSaveData = Omit<Ticket, 'id' | 'createdAt' | 'history' | 'reso
 };
 
 
-const App: React.FC = () => {
+/**
+ * Komponen utama aplikasi dengan autentikasi
+ */
+const AppContent: React.FC = () => {
+  const { authState, isLoading: authLoading, login } = useAuth();
   // Database hooks
   const {
     customers,
@@ -46,6 +52,7 @@ const App: React.FC = () => {
   const [isCreating, setIsCreating] = useState(false);
   const [currentPage, setCurrentPage] = useState('dashboard');
   const [prefillData, setPrefillData] = useState<Partial<TicketSaveData> | null>(null);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   
   const [theme, setTheme] = useState(() => {
@@ -69,6 +76,10 @@ const App: React.FC = () => {
 
   const toggleTheme = () => {
     setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+  };
+
+  const toggleSidebar = () => {
+    setIsSidebarOpen(prev => !prev);
   };
 
   const stats = useMemo(() => {
@@ -149,7 +160,7 @@ const App: React.FC = () => {
   };
 
   const handleSaveTicket = async (ticketData: TicketSaveData) => {
-    const officerName = 'Admin'; // Hardcoded for now
+    const officerName = authState.user?.username || 'Unknown'; // Use authenticated user
     
     try {
       if (isCreating) {
@@ -285,17 +296,46 @@ const App: React.FC = () => {
     }
   }
 
+  // Show loading screen while checking authentication
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-gray-400">Memuat aplikasi...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show login page if not authenticated
+  if (!authState.isAuthenticated) {
+    return (
+      <LoginPage 
+        onLogin={login}
+        isLoading={authLoading}
+      />
+    );
+  }
+
+  // Show main application if authenticated
   return (
     <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
-      <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
-      <div className="flex-1 flex flex-col overflow-hidden">
+      <Sidebar 
+        currentPage={currentPage} 
+        onNavigate={setCurrentPage} 
+        isOpen={isSidebarOpen}
+        onToggle={toggleSidebar}
+      />
+      <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
         <Header 
           title={getPageTitle(currentPage)} 
           onCreateNewTicket={handleCreateNewTicket}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onToggleSidebar={toggleSidebar}
         />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-6 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
           {renderPage()}
         </main>
       </div>
@@ -310,6 +350,17 @@ const App: React.FC = () => {
         />
       )}
     </div>
+  );
+};
+
+/**
+ * Komponen App dengan AuthProvider wrapper
+ */
+const App: React.FC = () => {
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
   );
 };
 

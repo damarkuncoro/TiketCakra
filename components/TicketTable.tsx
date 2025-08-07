@@ -32,11 +32,53 @@ const TicketTable: React.FC<TicketTableProps> = ({ tickets, onViewTicket, showTi
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden">
       {showTitle && (
-        <div className="px-6 py-4 border-b dark:border-gray-700">
-            <h3 className="text-xl font-semibold text-gray-800 dark:text-white">{title}</h3>
+        <div className="px-4 lg:px-6 py-4 border-b dark:border-gray-700">
+            <h3 className="text-lg lg:text-xl font-semibold text-gray-800 dark:text-white">{title}</h3>
         </div>
       )}
-      <div className="overflow-x-auto">
+      
+      {/* Mobile Card Layout */}
+      <div className="lg:hidden">
+        {tickets.length > 0 ? (
+          <div className="divide-y divide-gray-200 dark:divide-gray-700">
+            {tickets.map(ticket => (
+              <div key={ticket.id} className="p-4 hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors">
+                <div className="flex justify-between items-start mb-2">
+                  <div className="font-medium text-gray-900 dark:text-white text-sm">{ticket.id}</div>
+                  <div className="flex space-x-2">
+                    <PriorityBadge priority={ticket.priority} />
+                    <StatusBadge status={ticket.status} />
+                  </div>
+                </div>
+                <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                  <div className="font-medium">{ticket.customerName}</div>
+                  <div className="text-xs mt-1">{ticket.category || 'N/A'}</div>
+                </div>
+                <div className="flex justify-between items-center">
+                  <div className="text-xs text-gray-500 dark:text-gray-400">
+                    {new Date(ticket.createdAt).toLocaleDateString('id-ID')}
+                  </div>
+                  <button 
+                    onClick={() => onViewTicket(ticket)} 
+                    className="text-blue-600 dark:text-blue-400 hover:underline font-medium text-sm"
+                  >
+                    Lihat Detail
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-16 text-gray-500 dark:text-gray-400">
+            <Icon name="fas fa-inbox" className="text-4xl mb-3 text-gray-400" />
+            <h4 className="text-lg font-semibold">Tidak Ada Tiket</h4>
+            <p className="text-sm">Tidak ada tiket yang cocok dengan kriteria filter Anda.</p>
+          </div>
+        )}
+      </div>
+      
+      {/* Desktop Table Layout */}
+      <div className="hidden lg:block overflow-x-auto">
         <table className="w-full text-sm text-left text-gray-600 dark:text-gray-400">
           <thead className="text-xs text-gray-700 uppercase bg-gray-50 dark:bg-gray-700 dark:text-gray-300">
             <tr>
