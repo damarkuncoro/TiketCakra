@@ -1,0 +1,6 @@
+{
+  "name": "Dashboard Tiket Keluhan Pelanggan",
+  "description": "A modern and intuitive dashboard for managing customer internet service complaints. It uses AI to help categorize issues and suggest solutions, streamlining the support process.",
+  "requestFramePermissions": [],
+  "prompt": ""
+}

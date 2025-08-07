@@ -1,0 +1,90 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Model untuk pelanggan
+model Customer {
+  id               String   @id @default(cuid())
+  customerNumber   String   @unique
+  name             String
+  subscriptionDate DateTime
+  speed            String
+  price            Int
+  taxId            String?
+  phoneNumber      String
+  address          String
+  topology         String?
+  notes            String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+  
+  // Relasi dengan tiket
+  tickets          Ticket[]
+  
+  @@map("customers")
+}
+
+// Model untuk tiket
+model Ticket {
+  id               String        @id @default(cuid())
+  ticketNumber     String        @unique
+  customerNumber   String
+  issueDescription String
+  priority         String        // LOW, MEDIUM, HIGH
+  status           String        // OPEN, IN_PROGRESS, CLOSED
+  category         String?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  
+  // Relasi dengan pelanggan
+  customer         Customer      @relation(fields: [customerNumber], references: [customerNumber])
+  
+  // Relasi dengan history dan resolusi
+  history          TicketHistory[]
+  resolution       TicketResolution?
+  
+  @@map("tickets")
+}
+
+// Model untuk history tiket
+model TicketHistory {
+  id        String      @id @default(cuid())
+  ticketId  String
+  timestamp DateTime    @default(now())
+  changedBy String
+  type      String      // LOG, MESSAGE
+  content   String
+  
+  // Relasi dengan tiket
+  ticket    Ticket      @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  @@unique([ticketId, timestamp])
+  @@map("ticket_histories")
+}
+
+// Model untuk resolusi tiket
+model TicketResolution {
+  id       String   @id @default(cuid())
+  ticketId String   @unique
+  solution String
+  closedBy String
+  closedAt DateTime
+  
+  // Relasi dengan tiket
+  ticket   Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  
+  @@map("ticket_resolutions")
+}
+
+// Konstanta untuk validasi (akan digunakan di aplikasi)
+// TicketStatus: OPEN, IN_PROGRESS, CLOSED
+// Priority: LOW, MEDIUM, HIGH  
+// HistoryType: LOG, MESSAGE

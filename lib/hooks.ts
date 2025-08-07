@@ -1,0 +1,274 @@
+import { useState, useEffect, useCallback } from 'react';
+import { customerApi, ticketApi } from './api';
+import type { Customer, Ticket } from '../types';
+
+/**
+ * Hook untuk mengelola data customers
+ */
+export function useCustomers() {
+  const [customers, setCustomers] = useState<Customer[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Memuat semua customers dari database
+   */
+  const loadCustomers = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await customerApi.getAll();
+      setCustomers(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memuat data customer');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /**
+   * Membuat customer baru
+   */
+  const createCustomer = useCallback(async (data: Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>) => {
+    try {
+      setError(null);
+      const newCustomer = await customerApi.create(data);
+      setCustomers(prev => [...prev, newCustomer]);
+      return newCustomer;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal membuat customer';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Update customer
+   */
+  const updateCustomer = useCallback(async (id: string, data: Partial<Customer>) => {
+    try {
+      setError(null);
+      const updatedCustomer = await customerApi.update(id, data);
+      setCustomers(prev => prev.map(customer => 
+        customer.id === id ? updatedCustomer : customer
+      ));
+      return updatedCustomer;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal mengupdate customer';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Hapus customer
+   */
+  const deleteCustomer = useCallback(async (id: string) => {
+    try {
+      setError(null);
+      await customerApi.delete(id);
+      setCustomers(prev => prev.filter(customer => customer.id !== id));
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal menghapus customer';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Cari customer berdasarkan nomor
+   */
+  const getCustomerByNumber = useCallback(async (customerNumber: string) => {
+    try {
+      setError(null);
+      const customers = await customerApi.getAll();
+      const customer = customers.find(c => c.customerNumber === customerNumber);
+      if (!customer) throw new Error('Customer tidak ditemukan');
+      return customer;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Customer tidak ditemukan';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadCustomers();
+  }, [loadCustomers]);
+
+  return {
+    customers,
+    loading,
+    error,
+    loadCustomers,
+    createCustomer,
+    updateCustomer,
+    deleteCustomer,
+    getCustomerByNumber
+  };
+}
+
+/**
+ * Hook untuk mengelola data tickets
+ */
+export function useTickets() {
+  const [tickets, setTickets] = useState<Ticket[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Memuat semua tickets dari database
+   */
+  const loadTickets = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await ticketApi.getAll();
+      setTickets(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memuat data tiket');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  /**
+   * Membuat ticket baru
+   */
+  const createTicket = useCallback(async (data: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt' | 'customer' | 'history' | 'resolution'>) => {
+    try {
+      setError(null);
+      const newTicket = await ticketApi.create(data);
+      setTickets(prev => [newTicket, ...prev]);
+      return newTicket;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal membuat tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Update ticket
+   */
+  const updateTicket = useCallback(async (id: string, data: Partial<Ticket>) => {
+    try {
+      setError(null);
+      const updatedTicket = await ticketApi.update(id, data);
+      setTickets(prev => prev.map(ticket => 
+        ticket.id === id ? updatedTicket : ticket
+      ));
+      return updatedTicket;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal mengupdate tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Hapus ticket
+   */
+  const deleteTicket = useCallback(async (id: string) => {
+    try {
+      setError(null);
+      await ticketApi.delete(id);
+      setTickets(prev => prev.filter(ticket => ticket.id !== id));
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal menghapus tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Tutup ticket dengan resolusi
+   */
+  const closeTicket = useCallback(async (id: string, resolutionData: { solution: string; closedBy: string }) => {
+    try {
+      setError(null);
+      await ticketApi.addResolution(id, resolutionData);
+      const closedTicket = await ticketApi.getById(id);
+      setTickets(prev => prev.map(ticket => 
+        ticket.id === id ? closedTicket : ticket
+      ));
+      return closedTicket;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal menutup tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, []);
+
+  /**
+   * Tambah history ke ticket
+   */
+  const addTicketHistory = useCallback(async (ticketId: string, historyData: { changedBy: string; type: 'LOG' | 'MESSAGE'; content: string }) => {
+    try {
+      setError(null);
+      await ticketApi.addHistory(ticketId, historyData);
+      // Reload tickets untuk mendapatkan history terbaru
+      await loadTickets();
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal menambah history tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, [loadTickets]);
+
+  useEffect(() => {
+    loadTickets();
+  }, [loadTickets]);
+
+  return {
+    tickets,
+    loading,
+    error,
+    loadTickets,
+    createTicket,
+    updateTicket,
+    deleteTicket,
+    closeTicket,
+    addTicketHistory
+  };
+}
+
+/**
+ * Hook untuk mengelola single ticket dengan detail lengkap
+ */
+export function useTicket(ticketId: string | null) {
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  /**
+   * Memuat detail ticket
+   */
+  const loadTicket = useCallback(async (id: string) => {
+    try {
+      setLoading(true);
+      setError(null);
+      const data = await ticketApi.getById(id);
+      setTicket(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Gagal memuat detail tiket');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (ticketId) {
+      loadTicket(ticketId);
+    } else {
+      setTicket(null);
+    }
+  }, [ticketId, loadTicket]);
+
+  return {
+    ticket,
+    loading,
+    error,
+    loadTicket
+  };
+}

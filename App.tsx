@@ -1,0 +1,347 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { Ticket, Customer, TicketStatus, TicketHistory, TicketResolution, HistoryType, Priority } from './types';
+import Sidebar from './components/Sidebar';
+import Header from './components/Header';
+import DashboardStats from './components/DashboardStats';
+import TicketTable from './components/TicketTable';
+import TicketModal from './components/TicketModal';
+import AnalyticsCharts from './components/AnalyticsCharts';
+import TicketsPage from './components/TicketsPage';
+import CustomersPage from './components/CustomersPage';
+import SettingsPage from './components/SettingsPage';
+import { useCustomers, useTickets } from './lib/hooks';
+import { connectDatabase } from './lib/database';
+
+export type TicketSaveData = Omit<Ticket, 'id' | 'createdAt' | 'history' | 'resolution' | 'category'> & { 
+  category?: string;
+  resolutionText?: string;
+  newMessage?: string;
+};
+
+
+const App: React.FC = () => {
+  // Database hooks
+  const {
+    customers,
+    loading: customersLoading,
+    error: customersError,
+    createCustomer,
+    updateCustomer,
+    deleteCustomer
+  } = useCustomers();
+  
+  const {
+    tickets,
+    loading: ticketsLoading,
+    error: ticketsError,
+    createTicket,
+    updateTicket,
+    deleteTicket,
+    closeTicket,
+    addTicketHistory
+  } = useTickets();
+  
+  // UI state
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [currentPage, setCurrentPage] = useState('dashboard');
+  const [prefillData, setPrefillData] = useState<Partial<TicketSaveData> | null>(null);
+  const [dbConnected, setDbConnected] = useState(false);
+  
+  const [theme, setTheme] = useState(() => {
+    const storedTheme = localStorage.getItem('theme');
+    if (storedTheme) {
+      return storedTheme;
+    }
+    // Default to light theme (white background) as requested
+    return 'light';
+  });
+  
+  // Apply theme on initial load and whenever it changes
+  useEffect(() => {
+    const root = window.document.documentElement;
+    root.classList.remove('light', 'dark');
+    root.classList.add(theme);
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+  
+  // Initialize database connection
+  useEffect(() => {
+    const initDatabase = async () => {
+      try {
+        await connectDatabase();
+        setDbConnected(true);
+        console.log('Database connected successfully');
+      } catch (error) {
+        console.error('Failed to connect to database:', error);
+      }
+    };
+    
+    initDatabase();
+  }, []);
+
+  const toggleTheme = () => {
+    setTheme(prevTheme => prevTheme === 'light' ? 'dark' : 'light');
+  };
+
+  const stats = useMemo(() => {
+    if (ticketsLoading || !tickets) {
+      return { total: 0, open: 0, closed: 0 };
+    }
+    const open = tickets.filter(t => t.status === 'OPEN' || t.status === 'IN_PROGRESS').length;
+    const closed = tickets.filter(t => t.status === 'CLOSED').length;
+    const total = tickets.length;
+    return { total, open, closed };
+  }, [tickets, ticketsLoading]);
+
+  const enrichedCustomers = useMemo((): Customer[] => {
+    if (customersLoading || ticketsLoading || !customers || !tickets) {
+      return [];
+    }
+    return customers.map(customer => {
+        const customerTickets = tickets.filter(t => t.customerNumber === customer.customerNumber);
+        const openTickets = customerTickets.filter(
+            t => t.status === 'OPEN' || t.status === 'IN_PROGRESS'
+        ).length;
+        return {
+            ...customer,
+            totalTickets: customerTickets.length,
+            openTickets: openTickets,
+        };
+    }).sort((a,b) => a.name.localeCompare(b.name));
+  }, [customers, tickets, customersLoading, ticketsLoading]);
+
+  const handleCreateNewTicket = () => {
+    setPrefillData(null);
+    setSelectedTicket(null);
+    setIsCreating(true);
+    setIsModalOpen(true);
+  };
+
+  const handleCreateTicketForCustomer = (customer: Customer) => {
+    const dataToPrefill = {
+      customerName: customer.name,
+      customerNumber: customer.customerNumber,
+    };
+    setPrefillData(dataToPrefill);
+    setSelectedTicket(null);
+    setIsCreating(true);
+    setIsModalOpen(true);
+  };
+
+  const handleViewTicket = (ticket: Ticket) => {
+    setSelectedTicket(ticket);
+    setIsCreating(false);
+    setIsModalOpen(true);
+  };
+
+  const handleCloseModal = () => {
+    setIsModalOpen(false);
+    setSelectedTicket(null);
+    setIsCreating(false);
+    setPrefillData(null);
+  };
+
+  // Helper functions to map between UI enums and database values
+  const mapPriorityToDb = (priority: Priority): 'LOW' | 'MEDIUM' | 'HIGH' => {
+    switch (priority) {
+      case Priority.LOW: return 'LOW';
+      case Priority.MEDIUM: return 'MEDIUM';
+      case Priority.HIGH: return 'HIGH';
+      default: return 'MEDIUM';
+    }
+  };
+  
+  const mapStatusToDb = (status: TicketStatus): 'OPEN' | 'IN_PROGRESS' | 'CLOSED' => {
+    switch (status) {
+      case TicketStatus.OPEN: return 'OPEN';
+      case TicketStatus.IN_PROGRESS: return 'IN_PROGRESS';
+      case TicketStatus.CLOSED: return 'CLOSED';
+      default: return 'OPEN';
+    }
+  };
+
+  const handleSaveTicket = async (ticketData: TicketSaveData) => {
+    const officerName = 'Admin'; // Hardcoded for now
+    
+    try {
+      if (isCreating) {
+        // Create new ticket
+        await createTicket({
+          ticketNumber: `TKT-${String((tickets?.length || 0) + 1).padStart(3, '0')}`,
+          customerNumber: ticketData.customerNumber,
+          issueDescription: ticketData.issueDescription,
+          priority: mapPriorityToDb(ticketData.priority),
+          status: mapStatusToDb(ticketData.status),
+          category: ticketData.category
+        });
+      } else if (selectedTicket) {
+        // Update existing ticket
+        const updateData: any = {
+          issueDescription: ticketData.issueDescription,
+          priority: mapPriorityToDb(ticketData.priority),
+          status: mapStatusToDb(ticketData.status),
+          category: ticketData.category
+        };
+        
+        await updateTicket(selectedTicket.id, updateData);
+        
+        // Add history entries for changes
+        if (selectedTicket.priority !== ticketData.priority) {
+          await addTicketHistory(selectedTicket.id, {
+            changedBy: officerName,
+            type: 'LOG',
+            content: `Prioritas diubah dari '${selectedTicket.priority}' menjadi '${ticketData.priority}'.`
+          });
+        }
+        
+        if (selectedTicket.status !== ticketData.status) {
+          await addTicketHistory(selectedTicket.id, {
+            changedBy: officerName,
+            type: 'LOG',
+            content: `Status diubah dari '${selectedTicket.status}' menjadi '${ticketData.status}'.`
+          });
+        }
+        
+        if (ticketData.newMessage && ticketData.newMessage.trim() !== '') {
+          await addTicketHistory(selectedTicket.id, {
+            changedBy: officerName,
+            type: 'MESSAGE',
+            content: ticketData.newMessage.trim()
+          });
+        }
+        
+        // Close ticket if status changed to CLOSED
+        if (ticketData.status === TicketStatus.CLOSED && selectedTicket.status !== TicketStatus.CLOSED) {
+          await closeTicket(selectedTicket.id, {
+            solution: ticketData.resolutionText || 'Solusi tidak disediakan.',
+            closedBy: officerName
+          });
+        }
+      }
+      
+      handleCloseModal();
+    } catch (error) {
+      console.error('Error saving ticket:', error);
+      alert('Gagal menyimpan tiket: ' + (error instanceof Error ? error.message : 'Unknown error'));
+    }
+  };
+  
+  const getPageTitle = (page: string): string => {
+    switch (page) {
+      case 'dashboard':
+        return 'Dashboard Keluhan';
+      case 'tickets':
+        return 'Manajemen Tiket';
+      case 'customers':
+        return 'Manajemen Pelanggan';
+      case 'settings':
+        return 'Pengaturan';
+      default:
+        return 'Dashboard';
+    }
+  };
+
+  const renderPage = () => {
+    // Show loading state
+    if (ticketsLoading || customersLoading) {
+      return (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p className="text-gray-600 dark:text-gray-400">Memuat data...</p>
+          </div>
+        </div>
+      );
+    }
+    
+    // Show error state
+    if (ticketsError || customersError) {
+      return (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="text-red-500 mb-4">
+              <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+            <p className="text-red-600 dark:text-red-400 mb-2">Terjadi kesalahan saat memuat data</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {ticketsError || customersError}
+            </p>
+          </div>
+        </div>
+      );
+    }
+    
+    // Show database connection status
+    if (!dbConnected) {
+      return (
+        <div className="flex items-center justify-center h-64">
+          <div className="text-center">
+            <div className="text-yellow-500 mb-4">
+              <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+              </svg>
+            </div>
+            <p className="text-yellow-600 dark:text-yellow-400 mb-2">Menghubungkan ke database...</p>
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              Mohon tunggu sebentar
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    switch (currentPage) {
+        case 'dashboard':
+            return (
+                <>
+                    <DashboardStats stats={stats} />
+                    <AnalyticsCharts tickets={tickets || []} />
+                    <div className="mt-8">
+                        <TicketTable tickets={(tickets || []).slice(0, 5)} onViewTicket={handleViewTicket} showTitle={true} title="Daftar Tiket Terbaru" />
+                    </div>
+                </>
+            );
+        case 'tickets':
+            return <TicketsPage tickets={tickets || []} onViewTicket={handleViewTicket} />;
+        case 'customers':
+            return <CustomersPage customers={enrichedCustomers} allTickets={tickets || []} onCreateTicketForCustomer={handleCreateTicketForCustomer} />;
+        case 'settings':
+             return <SettingsPage theme={theme} onToggleTheme={toggleTheme} />;
+        default:
+            return null;
+    }
+  }
+
+  return (
+    <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+      <Sidebar currentPage={currentPage} onNavigate={setCurrentPage} />
+      <div className="flex-1 flex flex-col overflow-hidden">
+        <Header 
+          title={getPageTitle(currentPage)} 
+          onCreateNewTicket={handleCreateNewTicket}
+          theme={theme}
+          onToggleTheme={toggleTheme}
+        />
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-6 lg:p-8">
+          {renderPage()}
+        </main>
+      </div>
+      {isModalOpen && (
+        <TicketModal
+          isOpen={isModalOpen}
+          onClose={handleCloseModal}
+          onSave={handleSaveTicket}
+          ticket={selectedTicket}
+          isCreating={isCreating}
+          prefillData={prefillData}
+        />
+      )}
+    </div>
+  );
+};
+
+export default App;
