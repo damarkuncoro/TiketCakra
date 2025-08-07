@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { customerApi, ticketApi } from './api';
-import type { Customer, Ticket } from '../types';
+import type { Customer, Ticket, HistoryType } from '../types';
 
 /**
  * Hook untuk mengelola data customers
@@ -203,7 +203,7 @@ export function useTickets() {
   /**
    * Tambah history ke ticket
    */
-  const addTicketHistory = useCallback(async (ticketId: string, historyData: { changedBy: string; type: 'LOG' | 'MESSAGE'; content: string }) => {
+  const addTicketHistory = useCallback(async (ticketId: string, historyData: { changedBy: string; type: HistoryType; content: string }) => {
     try {
       setError(null);
       await ticketApi.addHistory(ticketId, historyData);
