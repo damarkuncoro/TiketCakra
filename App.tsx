@@ -1,10 +1,12 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { Ticket, Customer, TicketStatus, TicketHistory, TicketResolution, HistoryType, Priority } from './types';
 import Sidebar from './components/Sidebar';
 import Header from './components/Header';
 import DashboardStats from './components/DashboardStats';
 import TicketTable from './components/TicketTable';
 import TicketModal from './components/TicketModal';
+import TicketDetailPage from './components/ticket/TicketDetailPage';
 import AnalyticsCharts from './components/AnalyticsCharts';
 import TicketsPage from './components/TicketsPage';
 import CustomersPage from './components/CustomersPage';
@@ -25,6 +27,7 @@ export type TicketSaveData = Omit<Ticket, 'id' | 'createdAt' | 'history' | 'reso
  */
 const AppContent: React.FC = () => {
   const { authState, isLoading: authLoading, login } = useAuth();
+  const navigate = useNavigate();
   // Database hooks
   const {
     customers,
@@ -50,7 +53,6 @@ const AppContent: React.FC = () => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedTicket, setSelectedTicket] = useState<Ticket | null>(null);
   const [isCreating, setIsCreating] = useState(false);
-  const [currentPage, setCurrentPage] = useState('dashboard');
   const [prefillData, setPrefillData] = useState<Partial<TicketSaveData> | null>(null);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
@@ -128,9 +130,7 @@ const AppContent: React.FC = () => {
   };
 
   const handleViewTicket = (ticket: Ticket) => {
-    setSelectedTicket(ticket);
-    setIsCreating(false);
-    setIsModalOpen(true);
+    navigate(`/ticket/${ticket.id}`);
   };
 
   const handleCloseModal = () => {
@@ -225,76 +225,31 @@ const AppContent: React.FC = () => {
     }
   };
   
-  const getPageTitle = (page: string): string => {
-    switch (page) {
-      case 'dashboard':
-        return 'Dashboard Keluhan';
-      case 'tickets':
-        return 'Manajemen Tiket';
-      case 'customers':
-        return 'Manajemen Pelanggan';
-      case 'settings':
-        return 'Pengaturan';
-      default:
-        return 'Dashboard';
-    }
-  };
-
-  const renderPage = () => {
-    // Show loading state
-    if (ticketsLoading || customersLoading) {
-      return (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-            <p className="text-gray-600 dark:text-gray-400">Memuat data...</p>
-          </div>
+  // Loading and error components
+  const LoadingComponent = () => (
+    <div className="flex items-center justify-center h-64">
+      <div className="text-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+        <p className="text-gray-600 dark:text-gray-400">Memuat data...</p>
+      </div>
+    </div>
+  );
+  
+  const ErrorComponent = () => (
+    <div className="flex items-center justify-center h-64">
+      <div className="text-center">
+        <div className="text-red-500 mb-4">
+          <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
+          </svg>
         </div>
-      );
-    }
-    
-    // Show error state
-    if (ticketsError || customersError) {
-      return (
-        <div className="flex items-center justify-center h-64">
-          <div className="text-center">
-            <div className="text-red-500 mb-4">
-              <svg className="w-12 h-12 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.732-.833-2.5 0L4.268 19.5c-.77.833.192 2.5 1.732 2.5z" />
-              </svg>
-            </div>
-            <p className="text-red-600 dark:text-red-400 mb-2">Terjadi kesalahan saat memuat data</p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              {ticketsError || customersError}
-            </p>
-          </div>
-        </div>
-      );
-    }
-    
-
-
-    switch (currentPage) {
-        case 'dashboard':
-            return (
-                <>
-                    <DashboardStats stats={stats} />
-                    <AnalyticsCharts tickets={tickets || []} />
-                    <div className="mt-8">
-                        <TicketTable tickets={(tickets || []).slice(0, 5)} onViewTicket={handleViewTicket} showTitle={true} title="Daftar Tiket Terbaru" />
-                    </div>
-                </>
-            );
-        case 'tickets':
-            return <TicketsPage tickets={tickets || []} onViewTicket={handleViewTicket} />;
-        case 'customers':
-            return <CustomersPage customers={enrichedCustomers} allTickets={tickets || []} onCreateTicketForCustomer={handleCreateTicketForCustomer} />;
-        case 'settings':
-             return <SettingsPage theme={theme} onToggleTheme={toggleTheme} />;
-        default:
-            return null;
-    }
-  }
+        <p className="text-red-600 dark:text-red-400 mb-2">Terjadi kesalahan saat memuat data</p>
+        <p className="text-sm text-gray-500 dark:text-gray-400">
+          {ticketsError || customersError}
+        </p>
+      </div>
+    </div>
+  );
 
   // Show loading screen while checking authentication
   if (authLoading) {
@@ -320,46 +275,143 @@ const AppContent: React.FC = () => {
 
   // Show main application if authenticated
   return (
-    <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
-      <Sidebar 
-        currentPage={currentPage} 
-        onNavigate={setCurrentPage} 
-        isOpen={isSidebarOpen}
-        onToggle={toggleSidebar}
-      />
-      <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
-        <Header 
-          title={getPageTitle(currentPage)} 
-          onCreateNewTicket={handleCreateNewTicket}
+    <Routes>
+      <Route path="/" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Dashboard Keluhan" 
+              onCreateNewTicket={handleCreateNewTicket}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+              {(ticketsLoading || customersLoading) ? (
+                <LoadingComponent />
+              ) : (ticketsError || customersError) ? (
+                <ErrorComponent />
+              ) : (
+                <>
+                  <DashboardStats stats={stats} />
+                  <AnalyticsCharts tickets={tickets || []} />
+                  <div className="mt-8">
+                    <TicketTable tickets={(tickets || []).slice(0, 5)} onViewTicket={handleViewTicket} showTitle={true} title="Daftar Tiket Terbaru" />
+                  </div>
+                </>
+              )}
+            </main>
+          </div>
+          {isModalOpen && (
+            <TicketModal
+              isOpen={isModalOpen}
+              onClose={handleCloseModal}
+              onSave={handleSaveTicket}
+              ticket={selectedTicket}
+              isCreating={isCreating}
+              prefillData={prefillData}
+            />
+          )}
+        </div>
+      } />
+      <Route path="/tickets" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Manajemen Tiket" 
+              onCreateNewTicket={handleCreateNewTicket}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+               {(ticketsLoading || customersLoading) ? (
+                 <LoadingComponent />
+               ) : (ticketsError || customersError) ? (
+                 <ErrorComponent />
+               ) : (
+                 <TicketsPage tickets={tickets || []} onViewTicket={handleViewTicket} />
+               )}
+             </main>
+          </div>
+        </div>
+      } />
+      <Route path="/customers" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Manajemen Pelanggan" 
+              onCreateNewTicket={handleCreateNewTicket}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+               {(ticketsLoading || customersLoading) ? (
+                 <LoadingComponent />
+               ) : (ticketsError || customersError) ? (
+                 <ErrorComponent />
+               ) : (
+                 <CustomersPage customers={enrichedCustomers} allTickets={tickets || []} onCreateTicketForCustomer={handleCreateTicketForCustomer} />
+               )}
+             </main>
+          </div>
+        </div>
+      } />
+      <Route path="/settings" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Pengaturan" 
+              onCreateNewTicket={handleCreateNewTicket}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+               <SettingsPage theme={theme} onToggleTheme={toggleTheme} />
+             </main>
+          </div>
+        </div>
+      } />
+      <Route path="/ticket/:id" element={
+        <TicketDetailPage 
+          tickets={tickets || []}
+          onSave={handleSaveTicket}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onToggleSidebar={toggleSidebar}
         />
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
-          {renderPage()}
-        </main>
-      </div>
-      {isModalOpen && (
-        <TicketModal
-          isOpen={isModalOpen}
-          onClose={handleCloseModal}
-          onSave={handleSaveTicket}
-          ticket={selectedTicket}
-          isCreating={isCreating}
-          prefillData={prefillData}
-        />
-      )}
-    </div>
+      } />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
   );
 };
 
 /**
- * Komponen App dengan AuthProvider wrapper
+ * Komponen App dengan AuthProvider dan Router wrapper
  */
 const App: React.FC = () => {
   return (
     <AuthProvider>
-      <AppContent />
+      <Router>
+        <AppContent />
+      </Router>
     </AuthProvider>
   );
 };

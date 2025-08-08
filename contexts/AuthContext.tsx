@@ -37,6 +37,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       user,
       token
     });
+    setIsLoading(false);
   };
 
   /**
@@ -133,16 +134,27 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const originalFetch = window.fetch;
     
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
-      // Tambahkan token ke header jika ada
-      if (authState.token && init?.headers) {
-        const headers = new Headers(init.headers);
-        if (!headers.has('Authorization')) {
-          headers.set('Authorization', `Bearer ${authState.token}`);
+      // Inisialisasi init jika tidak ada
+      const requestInit = init || {};
+      
+      // Ambil token dari state atau localStorage
+      const token = authState.token || localStorage.getItem('authToken');
+      
+      // Tambahkan token ke header jika ada dan request ke API
+      if (token) {
+        const url = typeof input === 'string' ? input : input.toString();
+        
+        // Hanya tambahkan token untuk request ke API backend
+        if (url.includes('localhost:3001/api') || url.includes('/api')) {
+          const headers = new Headers(requestInit.headers);
+          if (!headers.has('Authorization')) {
+            headers.set('Authorization', `Bearer ${token}`);
+          }
+          requestInit.headers = headers;
         }
-        init.headers = headers;
       }
 
-      const response = await originalFetch(input, init);
+      const response = await originalFetch(input, requestInit);
       
       // Jika response 401, logout otomatis
       if (response.status === 401 && authState.isAuthenticated) {

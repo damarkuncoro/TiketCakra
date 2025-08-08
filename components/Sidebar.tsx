@@ -1,33 +1,32 @@
 
 import React from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
 
 interface SidebarProps {
-  currentPage: string;
-  onNavigate: (page: string) => void;
   isOpen: boolean;
   onToggle: () => void;
 }
 
 interface NavItemProps {
-  page: string;
+  path: string;
   icon: string;
   label: string;
-  currentPage: string;
-  onNavigate: (page: string) => void;
+  currentPath: string;
+  onNavigate: (path: string) => void;
   onClose?: () => void;
 }
 
-const NavItem: React.FC<NavItemProps> = ({ page, icon, label, currentPage, onNavigate, onClose }) => (
+const NavItem: React.FC<NavItemProps> = ({ path, icon, label, currentPath, onNavigate, onClose }) => (
   <a
     href="#"
     onClick={(e) => {
       e.preventDefault();
-      onNavigate(page);
+      onNavigate(path);
       onClose?.();
     }}
     className={`flex items-center px-4 py-2 text-sm font-medium rounded-md transition-colors duration-200 ${
-      currentPage === page
+      currentPath === path
         ? 'bg-blue-600 text-white shadow-lg'
         : 'text-gray-600 dark:text-gray-400 hover:bg-gray-200 dark:hover:bg-gray-700'
     }`}
@@ -38,7 +37,14 @@ const NavItem: React.FC<NavItemProps> = ({ page, icon, label, currentPage, onNav
 );
 
 
-const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate, isOpen, onToggle }) => {
+const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
+  const location = useLocation();
+  const navigate = useNavigate();
+  
+  const handleNavigate = (path: string) => {
+    navigate(path);
+  };
+  
   return (
     <>
       {/* Mobile overlay */}
@@ -71,10 +77,10 @@ const Sidebar: React.FC<SidebarProps> = ({ currentPage, onNavigate, isOpen, onTo
           </button>
         </div>
         <nav className="flex-1 px-4 py-6 space-y-2">
-          <NavItem page="dashboard" icon="fas fa-tachometer-alt" label="Dashboard" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
-          <NavItem page="tickets" icon="fas fa-ticket-alt" label="Tiket" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
-          <NavItem page="customers" icon="fas fa-users" label="Pelanggan" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
-          <NavItem page="settings" icon="fas fa-cog" label="Pengaturan" currentPage={currentPage} onNavigate={onNavigate} onClose={onToggle} />
+          <NavItem path="/" icon="fas fa-tachometer-alt" label="Dashboard" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
+          <NavItem path="/tickets" icon="fas fa-ticket-alt" label="Tiket" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
+          <NavItem path="/customers" icon="fas fa-users" label="Pelanggan" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
+          <NavItem path="/settings" icon="fas fa-cog" label="Pengaturan" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
         </nav>
         <div className="p-4 border-t border-gray-200 dark:border-gray-700">
            <div className="flex items-center">

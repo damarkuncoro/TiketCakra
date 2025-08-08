@@ -1,0 +1,281 @@
+### TiketCakra API Testing
+### Base URL: http://localhost:3001/api
+
+### Variables
+@baseUrl = http://localhost:3001/api
+@token_admin = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiJjbWUxYjZ0ZmEwMDAwOGF2aThtN2pwZDAwIiwidXNlcm5hbWUiOiJhZG1pbiIsImVtYWlsIjoiYWRtaW5AdGlrZXRjYWtyYS5jb20iLCJyb2xlIjoiQURNSU4iLCJpYXQiOjE3NTQ2MjQ4NzUsImV4cCI6MTc1NDcxMTI3NX0.N72DkeAQLnMA_kDu04N1jffXbHTOIcNi5GA-ut9Efn8
+
+### ========================================
+### AUTHENTICATION ENDPOINTS
+### ========================================
+
+### Login Admin
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin123"
+}
+
+### Login Operator
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "operator",
+  "password": "operator123"
+}
+
+### Get Current User Info
+GET {{baseUrl}}/auth/me
+Authorization: Bearer {{token_admin}}
+
+### Logout
+POST {{baseUrl}}/auth/logout
+Authorization: Bearer {{token_admin}}
+
+### Register New User (Admin Only)
+POST {{baseUrl}}/auth/register
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "username": "newuser",
+  "email": "newuser@example.com",
+  "password": "password123",
+  "role": "OPERATOR"
+}
+
+### Update Profile
+PUT {{baseUrl}}/auth/profile
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "username": "updatedusername",
+  "email": "updated@example.com"
+}
+
+### Change Password
+PUT {{baseUrl}}/auth/change-password
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "currentPassword": "oldpassword",
+  "newPassword": "newpassword123"
+}
+
+### ========================================
+### USER MANAGEMENT ENDPOINTS (Admin Only)
+### ========================================
+
+### Get All Users
+GET {{baseUrl}}/auth/users
+Authorization: Bearer {{token_admin}}
+
+### Update User
+PUT {{baseUrl}}/auth/users/user-id-here
+Authorization: Bearer  {{token_admin}}
+Content-Type: application/json
+
+{
+  "username": "updateduser",
+  "email": "updated@example.com"
+}
+
+### Delete User
+DELETE {{baseUrl}}/auth/users/user-id-here
+Authorization: Bearer {{token_admin}}
+
+### Toggle User Status
+PUT {{baseUrl}}/auth/users/user-id-here/toggle-status
+Authorization: Bearer  {{token_admin}}
+
+### ========================================
+### CUSTOMER ENDPOINTS
+### ========================================
+
+### Get All Customers
+GET {{baseUrl}}/customers
+Authorization: Bearer {{token_admin}}
+
+### Get Customer by ID
+GET {{baseUrl}}/customers/customer-id-here
+Authorization: Bearer {{token_admin}}
+
+### Create New Customer
+POST {{baseUrl}}/customers
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "name": "John Doe",
+  "email": "john.doe@example.com",
+  "phone": "081234567890",
+  "company": "PT Example",
+  "address": "Jl. Contoh No. 123, Jakarta",
+  "topology": "Fiber Optic",
+  "notes": "Customer VIP"
+}
+
+### Update Customer
+PUT {{baseUrl}}/customers/customer-id-here
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "name": "John Doe Updated",
+  "email": "john.updated@example.com",
+  "phone": "081234567891",
+  "company": "PT Example Updated",
+  "address": "Jl. Contoh Baru No. 456, Jakarta",
+  "topology": "Wireless",
+  "notes": "Customer Premium"
+}
+
+### Delete Customer
+DELETE {{baseUrl}}/customers/customer-id-here
+Authorization: Bearer  {{$timestamp}}
+
+### ========================================
+### TICKET ENDPOINTS
+### ========================================
+
+### Get All Tickets
+GET {{baseUrl}}/tickets
+Authorization: Bearer {{token}}
+
+### Get Ticket by ID
+GET {{baseUrl}}/tickets/cme1967u80009z15p5kp8b691
+Authorization: Bearer {{token_admin}}
+
+### Create New Ticket
+POST {{baseUrl}}/tickets
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "Internet Connection Issue",
+  "description": "Customer experiencing slow internet connection",
+  "customerId": "customer-id-here",
+  "priority": "HIGH",
+  "category": "TECHNICAL"
+}
+
+### Update Ticket
+PUT {{baseUrl}}/tickets/cme1967u80009z15p5kp8b691
+Authorization: Bearer {{token_admin}}
+Content-Type: application/json
+
+{
+  "title": "Internet Connection Issue - Updated",
+  "description": "Customer experiencing intermittent internet connection",
+  "status": "IN_PROGRESS",
+  "priority": "MEDIUM",
+  "category": "TECHNICAL"
+}
+
+### Add Ticket History
+POST {{baseUrl}}/tickets/ticket-id-here/history
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "type": "COMMENT",
+  "description": "Technician dispatched to customer location",
+  "performedBy": "operator"
+}
+
+### Add Ticket Resolution
+POST {{baseUrl}}/tickets/ticket-id-here/resolution
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "solution": "Replaced faulty router and reconfigured network settings",
+  "resolvedBy": "operator",
+  "notes": "Customer satisfied with the solution"
+}
+
+### Delete Ticket
+DELETE {{baseUrl}}/tickets/ticket-id-here
+Authorization: Bearer {{token}}
+
+### ========================================
+### HEALTH CHECK
+### ========================================
+
+### Health Check
+GET {{baseUrl}}/health
+Authorization: Bearer {{token}}
+
+### ========================================
+### TESTING SCENARIOS
+### ========================================
+
+### Scenario 1: Complete User Flow
+# 1. Login as admin
+# 2. Create new customer
+# 3. Create ticket for customer
+# 4. Add history to ticket
+# 5. Resolve ticket
+
+### Scenario 2: User Management Flow (Admin)
+# 1. Login as admin
+# 2. Get all users
+# 3. Create new operator
+# 4. Update operator details
+# 5. Toggle user status
+
+### Scenario 3: Operator Flow
+# 1. Login as operator
+# 2. View assigned tickets
+# 3. Update ticket status
+# 4. Add comments to ticket
+# 5. Resolve ticket
+
+### ========================================
+### ERROR TESTING
+### ========================================
+
+### Test Unauthorized Access
+GET {{baseUrl}}/auth/users
+# Should return 401 without token
+
+### Test Invalid Credentials
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "invalid",
+  "password": "invalid"
+}
+
+### Test Invalid Token
+GET {{baseUrl}}/auth/me
+Authorization: Bearer invalid-token
+
+### Test Admin Only Endpoint with Operator Token
+POST {{baseUrl}}/auth/register
+Authorization: Bearer operator-token-here
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "password123",
+  "role": "OPERATOR"
+}
+
+### Test Validation Errors
+POST {{baseUrl}}/customers
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "",
+  "email": "invalid-email",
+  "phone": ""
+}
