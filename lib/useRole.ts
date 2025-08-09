@@ -1,11 +1,11 @@
-import { useAuth } from '../contexts/AuthContext';
+import { useAuth } from '../contexts/auth';
 
 /**
  * Hook untuk mengelola peran pengguna
  */
 export function useRole() {
-  const auth = useAuth();
-  const user = auth?.user;
+  const { authState } = useAuth();
+  const user = authState.user;
   console.log('useRole', user);
 
   /**

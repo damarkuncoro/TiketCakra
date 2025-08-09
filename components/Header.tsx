@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
 import { useAuth, useRole } from '../contexts/AuthContext';
-import UserManagement from './UserManagement';
 import ProfileSettings from './ProfileSettings';
 
 interface HeaderProps {
@@ -16,8 +16,8 @@ interface HeaderProps {
 const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onToggleTheme, onToggleSidebar, hideCreateButton = false }) => {
   const { authState, logout } = useAuth();
   const { isAdmin } = useRole();
+  const navigate = useNavigate();
   const [showUserMenu, setShowUserMenu] = useState(false);
-  const [showUserManagement, setShowUserManagement] = useState(false);
   const [showProfileSettings, setShowProfileSettings] = useState(false);
 
   /**
@@ -150,7 +150,7 @@ const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onTogg
                       <button
                         onClick={() => {
                           setShowUserMenu(false);
-                          setShowUserManagement(true);
+                          navigate('/users');
                         }}
                         className="flex items-center w-full px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors duration-200"
                       >
@@ -194,11 +194,6 @@ const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onTogg
           className="fixed inset-0 z-40" 
           onClick={() => setShowUserMenu(false)}
         />
-      )}
-      
-      {/* User Management Modal */}
-      {showUserManagement && (
-        <UserManagement onClose={() => setShowUserManagement(false)} />
       )}
       
       {/* Profile Settings Modal */}

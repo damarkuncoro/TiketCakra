@@ -2,6 +2,7 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Icon } from './Icon';
+import { useAuth } from '../contexts/AuthContext';
 
 interface SidebarProps {
   isOpen: boolean;
@@ -40,6 +41,7 @@ const NavItem: React.FC<NavItemProps> = ({ path, icon, label, currentPath, onNav
 const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { authState } = useAuth();
   
   const handleNavigate = (path: string) => {
     navigate(path);
@@ -80,14 +82,17 @@ const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
           <NavItem path="/" icon="fas fa-tachometer-alt" label="Dashboard" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
           <NavItem path="/tickets" icon="fas fa-ticket-alt" label="Tiket" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
           <NavItem path="/customers" icon="fas fa-users" label="Pelanggan" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
+          {authState.user?.role === 'ADMIN' && (
+            <NavItem path="/users" icon="fas fa-user-cog" label="Manajemen Pengguna" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
+          )}
           <NavItem path="/settings" icon="fas fa-cog" label="Pengaturan" currentPath={location.pathname} onNavigate={handleNavigate} onClose={onToggle} />
         </nav>
         <div className="p-4 border-t border-gray-200 dark:border-gray-700">
            <div className="flex items-center">
               <img className="h-10 w-10 rounded-full object-cover" src="https://picsum.photos/100" alt="User" />
               <div className="ml-3">
-                 <p className="text-sm font-semibold text-gray-800 dark:text-white">Admin</p>
-                 <p className="text-xs text-gray-500 dark:text-gray-400">Online</p>
+                 <p className="text-sm font-semibold text-gray-800 dark:text-white">{authState.user?.username || 'User'}</p>
+                 <p className="text-xs text-gray-500 dark:text-gray-400">{authState.user?.role === 'ADMIN' ? 'Administrator' : 'Operator'}</p>
               </div>
            </div>
         </div>

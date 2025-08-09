@@ -6,6 +6,9 @@ import { ticketRoutes } from './routes/tickets';
 import { authRoutes } from './routes/auth';
 import { connectDatabase } from '../lib/database';
 
+// Debug: Verify authRoutes import
+console.log('🔧 authRoutes imported:', typeof authRoutes);
+
 // Load environment variables
 dotenv.config();
 
@@ -18,6 +21,16 @@ const PORT = process.env.PORT || 3001;
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`📝 REQUEST: ${req.method} ${req.path} - ${new Date().toISOString()}`);
+  console.log(`📝 URL: ${req.url}`);
+  console.log(`📝 Headers:`, req.headers);
+  next();
+});
+
+console.log('🔧 Middleware setup complete');
 
 /**
  * Routes

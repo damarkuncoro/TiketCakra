@@ -13,6 +13,7 @@ import TicketsPage from './components/TicketsPage';
 import CustomersPage from './components/CustomersPage';
 import SettingsPage from './components/SettingsPage';
 import LoginPage from './components/LoginPage';
+import UserManagementPage from './components/UserManagementPage';
 import { useCustomers, useTickets } from './lib/hooks';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 
@@ -465,6 +466,26 @@ const AppContent: React.FC = () => {
             />
             <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
               <CreateTicketPage />
+            </main>
+          </div>
+        </div>
+      } />
+      <Route path="/users" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Manajemen Pengguna" 
+              onCreateNewTicket={handleCreateNewTicket}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+              <UserManagementPage />
             </main>
           </div>
         </div>
