@@ -7,6 +7,7 @@ import DashboardStats from './components/DashboardStats';
 import TicketTable from './components/TicketTable';
 import TicketModal from './components/TicketModal';
 import TicketDetailPage from './components/ticket/TicketDetailPage';
+import { CreateTicketPage } from './components/CreateTicketPage';
 import AnalyticsCharts from './components/AnalyticsCharts';
 import TicketsPage from './components/TicketsPage';
 import CustomersPage from './components/CustomersPage';
@@ -112,10 +113,7 @@ const AppContent: React.FC = () => {
   }, [customers, tickets, customersLoading, ticketsLoading]);
 
   const handleCreateNewTicket = () => {
-    setPrefillData(null);
-    setSelectedTicket(null);
-    setIsCreating(true);
-    setIsModalOpen(true);
+    navigate('/create-ticket');
   };
 
   const handleCreateTicketForCustomer = (customer: Customer) => {
@@ -123,14 +121,19 @@ const AppContent: React.FC = () => {
       customerName: customer.name,
       customerNumber: customer.customerNumber,
     };
-    setPrefillData(dataToPrefill);
-    setSelectedTicket(null);
-    setIsCreating(true);
-    setIsModalOpen(true);
+    navigate('/create-ticket', { state: { prefillData: dataToPrefill } });
   };
 
   const handleViewTicket = (ticket: Ticket) => {
     navigate(`/ticket/${ticket.id}`);
+  };
+
+  const handleViewCustomer = (customerNumber: string) => {
+    // Find customer by customerNumber and navigate to customers page with modal open
+    const customer = enrichedCustomers.find(c => c.customerNumber === customerNumber);
+    if (customer) {
+      navigate('/customers', { state: { selectedCustomer: customer } });
+    }
   };
 
   const handleCloseModal = () => {
@@ -224,6 +227,39 @@ const AppContent: React.FC = () => {
       alert('Gagal menyimpan tiket: ' + (error instanceof Error ? error.message : 'Unknown error'));
     }
   };
+
+  /**
+   * Fungsi khusus untuk menyimpan tiket dari halaman detail
+   */
+  const handleSaveTicketDetail = async (ticketData: TicketSaveData & { ticketId?: string }) => {
+    console.log('handleSaveTicketDetail called with:', ticketData);
+    const officerName = authState.user?.username || 'Unknown';
+    
+    try {
+      // Untuk halaman detail, kita hanya menambahkan pesan baru ke history
+      if (ticketData.newMessage && ticketData.newMessage.trim() !== '' && ticketData.ticketId) {
+        console.log('Adding message to history:', {
+          ticketId: ticketData.ticketId,
+          changedBy: officerName,
+          type: 'MESSAGE',
+          content: ticketData.newMessage.trim()
+        });
+        
+        await addTicketHistory(ticketData.ticketId, {
+          changedBy: officerName,
+          type: 'MESSAGE',
+          content: ticketData.newMessage.trim()
+        });
+        
+        console.log('Message added successfully');
+      } else {
+        console.log('No message to add or missing ticketId');
+      }
+    } catch (error) {
+      console.error('Error saving ticket detail:', error);
+      throw error; // Re-throw untuk ditangani di TicketDetailPage
+    }
+  };
   
   // Loading and error components
   const LoadingComponent = () => (
@@ -300,7 +336,13 @@ const AppContent: React.FC = () => {
                   <DashboardStats stats={stats} />
                   <AnalyticsCharts tickets={tickets || []} />
                   <div className="mt-8">
-                    <TicketTable tickets={(tickets || []).slice(0, 5)} onViewTicket={handleViewTicket} showTitle={true} title="Daftar Tiket Terbaru" />
+                    <TicketTable 
+                      tickets={(tickets || []).slice(0, 5)} 
+                      onViewTicket={handleViewTicket} 
+                      onViewCustomer={handleViewCustomer}
+                      showTitle={true} 
+                      title="Daftar Tiket Terbaru" 
+                    />
                   </div>
                 </>
               )}
@@ -338,7 +380,11 @@ const AppContent: React.FC = () => {
                ) : (ticketsError || customersError) ? (
                  <ErrorComponent />
                ) : (
-                 <TicketsPage tickets={tickets || []} onViewTicket={handleViewTicket} />
+                 <TicketsPage 
+                   tickets={tickets || []} 
+                   onViewTicket={handleViewTicket} 
+                   onViewCustomer={handleViewCustomer}
+                 />
                )}
              </main>
           </div>
@@ -364,7 +410,12 @@ const AppContent: React.FC = () => {
                ) : (ticketsError || customersError) ? (
                  <ErrorComponent />
                ) : (
-                 <CustomersPage customers={enrichedCustomers} allTickets={tickets || []} onCreateTicketForCustomer={handleCreateTicketForCustomer} />
+                 <CustomersPage 
+                   customers={enrichedCustomers} 
+                   allTickets={tickets || []} 
+                   onCreateTicketForCustomer={handleCreateTicketForCustomer}
+                   onViewTicket={handleViewTicket}
+                 />
                )}
              </main>
           </div>
@@ -391,12 +442,32 @@ const AppContent: React.FC = () => {
         </div>
       } />
       <Route path="/ticket/:id" element={
-        <TicketDetailPage 
-          tickets={tickets || []}
-          onSave={handleSaveTicket}
+        <TicketDetailPage
+          onSave={handleSaveTicketDetail}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onViewCustomer={handleViewCustomer}
         />
+      } />
+      <Route path="/create-ticket" element={
+        <div className="flex h-screen bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200 font-sans">
+          <Sidebar 
+            isOpen={isSidebarOpen}
+            onToggle={toggleSidebar}
+          />
+          <div className="flex-1 flex flex-col overflow-hidden lg:ml-0">
+            <Header 
+              title="Buat Tiket Baru" 
+              hideCreateButton={true}
+              theme={theme}
+              onToggleTheme={toggleTheme}
+              onToggleSidebar={toggleSidebar}
+            />
+            <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-100 dark:bg-gray-900 p-4 lg:p-8">
+              <CreateTicketPage />
+            </main>
+          </div>
+        </div>
       } />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

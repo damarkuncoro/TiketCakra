@@ -14,6 +14,7 @@ export function useCustomers() {
    * Memuat semua customers dari database
    */
   const loadCustomers = useCallback(async () => {
+    console.log('loadCustomers');
     try {
       setLoading(true);
       setError(null);
@@ -30,6 +31,7 @@ export function useCustomers() {
    * Membuat customer baru
    */
   const createCustomer = useCallback(async (data: Omit<Customer, 'id' | 'createdAt' | 'updatedAt'>) => {
+    console.log('createCustomer', data);
     try {
       setError(null);
       const newCustomer = await customerApi.create(data);
@@ -46,6 +48,7 @@ export function useCustomers() {
    * Update customer
    */
   const updateCustomer = useCallback(async (id: string, data: Partial<Customer>) => {
+    console.log('updateCustomer', id, data);
     try {
       setError(null);
       const updatedCustomer = await customerApi.update(id, data);
@@ -64,6 +67,7 @@ export function useCustomers() {
    * Hapus customer
    */
   const deleteCustomer = useCallback(async (id: string) => {
+    console.log('deleteCustomer', id);
     try {
       setError(null);
       await customerApi.delete(id);
@@ -79,6 +83,7 @@ export function useCustomers() {
    * Cari customer berdasarkan nomor
    */
   const getCustomerByNumber = useCallback(async (customerNumber: string) => {
+    console.log('getCustomerByNumber', customerNumber);
     try {
       setError(null);
       const customers = await customerApi.getAll();
@@ -120,6 +125,7 @@ export function useTickets() {
    * Memuat semua tickets dari database
    */
   const loadTickets = useCallback(async () => {
+    console.log('loadTickets');
     try {
       setLoading(true);
       setError(null);
@@ -145,6 +151,7 @@ export function useTickets() {
    * Membuat ticket baru
    */
   const createTicket = useCallback(async (data: Omit<Ticket, 'id' | 'createdAt' | 'updatedAt' | 'customer' | 'history' | 'resolution'>) => {
+    console.log('createTicket', data);
     try {
       setError(null);
       const newTicket: any = await ticketApi.create(data);
@@ -193,6 +200,7 @@ export function useTickets() {
    * Hapus ticket
    */
   const deleteTicket = useCallback(async (id: string) => {
+    console.log('deleteTicket', id);
     try {
       setError(null);
       await ticketApi.delete(id);
@@ -208,6 +216,7 @@ export function useTickets() {
    * Tutup ticket dengan resolusi
    */
   const closeTicket = useCallback(async (id: string, resolutionData: { solution: string; closedBy: string }) => {
+    console.log('closeTicket', id, resolutionData);
     try {
       setError(null);
       await ticketApi.addResolution(id, resolutionData);
@@ -234,11 +243,13 @@ export function useTickets() {
    * Tambah history ke ticket
    */
   const addTicketHistory = useCallback(async (ticketId: string, historyData: { changedBy: string; type: HistoryType; content: string }) => {
+    console.log('addTicketHistory', ticketId, historyData);
     try {
       setError(null);
       await ticketApi.addHistory(ticketId, historyData);
       // Reload tickets untuk mendapatkan history terbaru
       await loadTickets();
+      return true;
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Gagal menambah history tiket';
       setError(errorMessage);
@@ -267,6 +278,7 @@ export function useTickets() {
  * Hook untuk mengelola single ticket dengan detail lengkap
  */
 export function useTicket(ticketId: string | null) {
+  console.log('useTicket', ticketId);
   const [ticket, setTicket] = useState<Ticket | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -275,6 +287,7 @@ export function useTicket(ticketId: string | null) {
    * Memuat detail ticket
    */
   const loadTicket = useCallback(async (id: string) => {
+    console.log('loadTicket', id);
     try {
       setLoading(true);
       setError(null);
@@ -302,10 +315,31 @@ export function useTicket(ticketId: string | null) {
     }
   }, [ticketId, loadTicket]);
 
+  /**
+   * Tambah history ke ticket dan reload
+   */
+  const addHistory = useCallback(async (historyData: { changedBy: string; type: HistoryType; content: string }) => {
+    if (!ticketId) throw new Error('Ticket ID tidak tersedia');
+    
+    console.log('addHistory to ticket', ticketId, historyData);
+    try {
+      setError(null);
+      await ticketApi.addHistory(ticketId, historyData);
+      // Reload ticket untuk mendapatkan history terbaru
+      await loadTicket(ticketId);
+      return true;
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : 'Gagal menambah history tiket';
+      setError(errorMessage);
+      throw new Error(errorMessage);
+    }
+  }, [ticketId, loadTicket]);
+
   return {
     ticket,
     loading,
     error,
-    loadTicket
+    loadTicket,
+    addHistory
   };
 }

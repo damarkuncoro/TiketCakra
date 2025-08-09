@@ -10,6 +10,7 @@ export class CustomerService {
    * Mendapatkan semua pelanggan dengan statistik tiket
    */
   static async getAllCustomers(): Promise<Customer[]> {
+    console.log('getAllCustomers');
     try {
       const customers = await prisma.customer.findMany({
         include: {
@@ -40,6 +41,7 @@ export class CustomerService {
    * Mendapatkan pelanggan berdasarkan nomor pelanggan
    */
   static async getCustomerByNumber(customerNumber: string): Promise<Customer | null> {
+    console.log('getCustomerByNumber', customerNumber);
     try {
       return await prisma.customer.findUnique({
         where: { customerNumber },
@@ -65,6 +67,7 @@ export class CustomerService {
    * Membuat pelanggan baru
    */
   static async createCustomer(data: unknown): Promise<Customer> {
+    console.log('createCustomer', data);
     try {
       const validatedData = CreateCustomerSchema.parse(data);
       
@@ -81,6 +84,7 @@ export class CustomerService {
    * Update data pelanggan
    */
   static async updateCustomer(customerNumber: string, data: unknown): Promise<Customer> {
+    console.log('updateCustomer', customerNumber, data);
     try {
       const validatedData = UpdateCustomerSchema.parse(data);
       
@@ -98,6 +102,7 @@ export class CustomerService {
    * Hapus pelanggan
    */
   static async deleteCustomer(customerNumber: string): Promise<void> {
+    console.log('deleteCustomer', customerNumber);
     try {
       await prisma.customer.delete({
         where: { customerNumber }
@@ -120,6 +125,7 @@ export class TicketService {
    * Mendapatkan semua tiket dengan relasi
    */
   static async getAllTickets(): Promise<Ticket[]> {
+    console.log('getAllTickets');
     try {
       return await prisma.ticket.findMany({
         include: {
@@ -145,6 +151,7 @@ export class TicketService {
    * Mendapatkan tiket berdasarkan ID
    */
   static async getTicketById(id: string): Promise<Ticket | null> {
+    console.log('getTicketById', id);
     try {
       return await prisma.ticket.findUnique({
         where: { id },
@@ -168,6 +175,7 @@ export class TicketService {
    * Membuat tiket baru
    */
   static async createTicket(data: unknown): Promise<Ticket> {
+    console.log('createTicket', data);
     try {
       const validatedData = CreateTicketSchema.parse(data);
       
@@ -213,6 +221,7 @@ export class TicketService {
    * Update tiket
    */
   static async updateTicket(id: string, data: unknown): Promise<Ticket> {
+    console.log('updateTicket', id, data);
     try {
       const validatedData = UpdateTicketSchema.parse(data);
       
@@ -235,6 +244,7 @@ export class TicketService {
    * Hapus tiket
    */
   static async deleteTicket(id: string): Promise<void> {
+    console.log('deleteTicket', id);
     try {
       await prisma.ticket.delete({
         where: { id }
@@ -249,6 +259,7 @@ export class TicketService {
    * Tambah history ke tiket
    */
   static async addTicketHistory(ticketId: string, data: unknown): Promise<TicketHistory> {
+    console.log('addTicketHistory', ticketId, data);
     try {
       const validatedData = CreateTicketHistorySchema.parse(data);
       
@@ -271,6 +282,7 @@ export class TicketService {
    * Tutup tiket dengan resolusi
    */
   static async closeTicket(ticketId: string, resolutionData: unknown): Promise<Ticket> {
+    console.log('closeTicket', ticketId, resolutionData);
     try {
       const validatedResolution = CreateTicketResolutionSchema.parse(resolutionData);
       

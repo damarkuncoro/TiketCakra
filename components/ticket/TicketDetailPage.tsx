@@ -1,49 +1,38 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Ticket } from '../../types';
+import { Ticket, HistoryType } from '../../types';
 import { TicketSaveData } from '../../App';
+import { useTicket } from '../../lib/hooks';
 import TicketInfoHeader from './TicketInfoHeader';
 import SidebarContainer from './SidebarContainer';
 import TicketEmailSubject from './TicketEmailSubject';
-import TicketThreadView from './TicketThreadView';
+import TicketReplyInterface from './TicketReplyInterface';
 import TicketModalFooter from './TicketModalFooter';
 import { Icon } from '../Icon';
 
 interface TicketDetailPageProps {
-  tickets: Ticket[];
-  onSave: (ticketData: TicketSaveData) => Promise<void>;
+  onSave: (ticketData: TicketSaveData & { ticketId?: string }) => Promise<void>;
   theme: string;
   onToggleTheme: () => void;
+  onViewCustomer?: (customerNumber: string) => void;
 }
 
 /**
  * Halaman detail tiket yang menggantikan modal tiket
  */
 const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
-  tickets,
   onSave,
   theme,
-  onToggleTheme
+  onToggleTheme,
+  onViewCustomer
 }) => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [ticket, setTicket] = useState<Ticket | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [newMessage, setNewMessage] = useState('');
   const [isSaving, setIsSaving] = useState(false);
 
-  // Cari tiket berdasarkan ID
-  useEffect(() => {
-    console.log('TicketDetailPage useEffect triggered with ID:', id);
-    if (id && tickets.length > 0) {
-      console.log('Tickets available:', tickets);
-      console.log(tickets.find(t => t.id === id));
-      const foundTicket = tickets.find(t => t.id === id);
-      console.log('Found ticket:', foundTicket);
-      setTicket(foundTicket || null);
-      setIsLoading(false);
-    }
-  }, [id, tickets]);
+  // Gunakan hook useTicket untuk memuat data tiket lengkap dengan history
+  const { ticket, loading: isLoading, error, addHistory } = useTicket(id || null);
 
   /**
    * Fungsi untuk kembali ke halaman sebelumnya
@@ -58,19 +47,25 @@ const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
   const handleSave = async () => {
     if (!ticket) return;
 
+    console.log('handleSave called with newMessage:', newMessage);
+    console.log('ticket:', ticket);
+
     setIsSaving(true);
     try {
-      const ticketData: TicketSaveData = {
+      const ticketData: TicketSaveData & { ticketId?: string } = {
         customerName: ticket.customerName,
         customerNumber: ticket.customerNumber,
         issueDescription: ticket.issueDescription,
         priority: ticket.priority,
         status: ticket.status,
         category: ticket.category,
-        newMessage: newMessage.trim() || undefined
+        newMessage: newMessage.trim() || undefined,
+        ticketId: ticket.id
       };
 
+      console.log('Calling onSave with ticketData:', ticketData);
       await onSave(ticketData);
+      console.log('onSave completed successfully');
       setNewMessage('');
     } catch (error) {
       console.error('Error saving ticket:', error);
@@ -79,9 +74,31 @@ const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     }
   };
 
+  /**
+   * Fungsi untuk mengirim balasan tiket
+   */
+  const handleSendReply = async () => {
+    if (!newMessage.trim() || !ticket) return;
+    
+    console.log('handleSendReply called with newMessage:', newMessage);
+    setIsSaving(true);
+    try {
+      await addHistory({
+         changedBy: 'admin', // TODO: Ambil dari context user yang sedang login
+         type: HistoryType.MESSAGE,
+         content: newMessage.trim()
+       });
+      console.log('Message sent successfully');
+      setNewMessage('');
+    } catch (error) {
+      console.error('Error sending message:', error);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   // Loading state
   if (isLoading) {
-    console.log('Loading ticket with ID:', id);
     return (
       <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -92,9 +109,29 @@ const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
     );
   }
 
+  // Error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center">
+        <div className="text-center">
+          <div className="text-red-500 mb-4">
+            <Icon name="fas fa-exclamation-triangle" className="w-16 h-16 mx-auto" />
+          </div>
+          <h2 className="text-2xl font-bold text-gray-800 dark:text-white mb-2">Terjadi Kesalahan</h2>
+          <p className="text-gray-600 dark:text-gray-400 mb-6">{error}</p>
+          <button
+            onClick={handleBack}
+            className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg transition-colors"
+          >
+            Kembali
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   // Ticket not found
   if (!ticket) {
-    console.log('Ticket not found with ID:', id);
     return (
       <div className="min-h-screen bg-gray-100 dark:bg-gray-900 flex items-center justify-center">
         <div className="text-center">
@@ -144,7 +181,7 @@ const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
       </div>
 
       {/* Konten utama */}
-      <div className="flex h-[calc(100vh-80px)]">
+      <div className="flex min-h-[calc(100vh-80px)]">
         {/* Panel utama */}
         <div className="flex-1 flex flex-col">
           {/* Info header tiket */}
@@ -152,27 +189,17 @@ const TicketDetailPage: React.FC<TicketDetailPageProps> = ({
             <TicketInfoHeader ticket={ticket} />
           </div>
 
-          {/* Konten tiket */}
-          <div className="flex-1 overflow-hidden">
-            <form className="h-full flex flex-col">
-              {/* Email subject dan thread */}
-              <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                <TicketEmailSubject ticket={ticket} />
-                <TicketThreadView ticket={ticket} />
-              </div>
-
-              {/* Footer dengan tombol aksi */}
-              <div className="flex-shrink-0">
-                <TicketModalFooter
-                  isCreating={false}
-                  isTicketClosed={ticket.status === 'CLOSED'}
-                  newMessage={newMessage}
-                  onClose={handleBack}
-                  onSubmit={handleSave}
-                  isSaving={isSaving}
-                />
-              </div>
-            </form>
+          {/* Konten tiket - Interface Email */}
+          <div className="flex-1 p-6">
+            <TicketReplyInterface
+              ticket={ticket}
+              newMessage={newMessage}
+              onMessageChange={setNewMessage}
+              onSendReply={handleSendReply}
+              isSending={isSaving}
+              isTicketClosed={ticket.status === 'CLOSED'}
+              onViewCustomer={onViewCustomer}
+            />
           </div>
         </div>
 

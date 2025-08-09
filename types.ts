@@ -11,8 +11,8 @@ export enum Priority {
 }
 
 export enum HistoryType {
-  LOG = 'Log',
-  MESSAGE = 'Message',
+  LOG = 'LOG',
+  MESSAGE = 'MESSAGE',
 }
 
 export interface TicketHistory {

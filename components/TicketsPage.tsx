@@ -7,9 +7,10 @@ import { Icon } from './Icon';
 interface TicketsPageProps {
   tickets: Ticket[];
   onViewTicket: (ticket: Ticket) => void;
+  onViewCustomer?: (customerNumber: string) => void;
 }
 
-const TicketsPage: React.FC<TicketsPageProps> = ({ tickets, onViewTicket }) => {
+const TicketsPage: React.FC<TicketsPageProps> = ({ tickets, onViewTicket, onViewCustomer }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [priorityFilter, setPriorityFilter] = useState('All');
@@ -83,7 +84,12 @@ const TicketsPage: React.FC<TicketsPageProps> = ({ tickets, onViewTicket }) => {
       </div>
 
       {/* Tickets Table */}
-      <TicketTable tickets={filteredTickets} onViewTicket={onViewTicket} showTitle={false} />
+      <TicketTable 
+        tickets={filteredTickets} 
+        onViewTicket={onViewTicket} 
+        onViewCustomer={onViewCustomer}
+        showTitle={false} 
+      />
     </div>
   );
 };

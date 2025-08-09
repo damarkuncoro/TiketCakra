@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { Customer, Ticket } from '../types';
 import { Icon } from './Icon';
 import CustomerDetailModal from './CustomerDetailModal';
@@ -7,11 +8,22 @@ interface CustomersPageProps {
   customers: Customer[];
   allTickets: Ticket[];
   onCreateTicketForCustomer: (customer: Customer) => void;
+  onViewTicket?: (ticket: Ticket) => void;
 }
 
-const CustomersPage: React.FC<CustomersPageProps> = ({ customers, allTickets, onCreateTicketForCustomer }) => {
+const CustomersPage: React.FC<CustomersPageProps> = ({ customers, allTickets, onCreateTicketForCustomer, onViewTicket }) => {
+  const location = useLocation();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCustomer, setSelectedCustomer] = useState<Customer | null>(null);
+
+  // Handle navigation state for auto-opening customer modal
+  useEffect(() => {
+    if (location.state?.selectedCustomer) {
+      setSelectedCustomer(location.state.selectedCustomer);
+      // Clear the state to prevent reopening on refresh
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   const filteredCustomers = useMemo(() => {
     return customers.filter(customer =>
@@ -154,6 +166,7 @@ const CustomersPage: React.FC<CustomersPageProps> = ({ customers, allTickets, on
           tickets={customerTickets}
           onClose={handleCloseModal}
           onCreateTicket={handleCreateAndClose}
+          onViewTicket={onViewTicket}
         />
       )}
     </>

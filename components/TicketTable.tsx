@@ -6,6 +6,7 @@ import { Icon } from './Icon';
 interface TicketTableProps {
   tickets: Ticket[];
   onViewTicket: (ticket: Ticket) => void;
+  onViewCustomer?: (customerNumber: string) => void;
   showTitle?: boolean;
   title?: string;
 }
@@ -28,7 +29,7 @@ const StatusBadge: React.FC<{ status: TicketStatus }> = ({ status }) => {
   return <span className={`px-2 py-1 text-xs font-semibold rounded-full ${colorClasses[status]}`}>{status}</span>;
 };
 
-const TicketTable: React.FC<TicketTableProps> = ({ tickets, onViewTicket, showTitle = true, title = "Daftar Tiket" }) => {
+const TicketTable: React.FC<TicketTableProps> = ({ tickets, onViewTicket, onViewCustomer, showTitle = true, title = "Daftar Tiket" }) => {
   return (
     <div className="bg-white dark:bg-gray-800 rounded-xl shadow-md overflow-hidden">
       {showTitle && (
@@ -51,7 +52,18 @@ const TicketTable: React.FC<TicketTableProps> = ({ tickets, onViewTicket, showTi
                   </div>
                 </div>
                 <div className="text-sm text-gray-600 dark:text-gray-400 mb-2">
-                  <div className="font-medium">{ticket.customerName}</div>
+                  <div className="font-medium">
+                    {onViewCustomer ? (
+                      <button 
+                        onClick={() => onViewCustomer(ticket.customerNumber)}
+                        className="text-blue-600 dark:text-blue-400 hover:underline"
+                      >
+                        {ticket.customerName}
+                      </button>
+                    ) : (
+                      ticket.customerName
+                    )}
+                  </div>
                   <div className="text-xs mt-1">{ticket.category || 'N/A'}</div>
                 </div>
                 <div className="flex justify-between items-center">
@@ -96,7 +108,18 @@ const TicketTable: React.FC<TicketTableProps> = ({ tickets, onViewTicket, showTi
               tickets.map(ticket => (
                 <tr key={ticket.id} className="bg-white dark:bg-gray-800 border-b dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-600 transition-colors">
                   <td className="px-6 py-4 font-medium text-gray-900 dark:text-white whitespace-nowrap">{ticket.id}</td>
-                  <td className="px-6 py-4">{ticket.customerName}</td>
+                  <td className="px-6 py-4">
+                    {onViewCustomer ? (
+                      <button 
+                        onClick={() => onViewCustomer(ticket.customerNumber)}
+                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                      >
+                        {ticket.customerName}
+                      </button>
+                    ) : (
+                      ticket.customerName
+                    )}
+                  </td>
                   <td className="px-6 py-4">{ticket.category || 'N/A'}</td>
                   <td className="px-6 py-4"><PriorityBadge priority={ticket.priority} /></td>
                   <td className="px-6 py-4"><StatusBadge status={ticket.status} /></td>

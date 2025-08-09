@@ -7,6 +7,7 @@ interface CustomerDetailModalProps {
   tickets: Ticket[];
   onClose: () => void;
   onCreateTicket: (customer: Customer) => void;
+  onViewTicket?: (ticket: Ticket) => void;
 }
 
 const DetailItem: React.FC<{ label: string; value?: string | number; icon: string }> = ({ label, value, icon }) => (
@@ -40,7 +41,7 @@ const StatusBadge: React.FC<{ status: TicketStatus }> = ({ status }) => {
 };
 
 
-const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tickets, onClose, onCreateTicket }) => {
+const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tickets, onClose, onCreateTicket, onViewTicket }) => {
     
   return (
     <div className="fixed inset-0 bg-black bg-opacity-60 z-50">
@@ -92,7 +93,18 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tic
                                 <tbody className="divide-y divide-gray-200 dark:divide-gray-700">
                                     {tickets.map(ticket => (
                                         <tr key={ticket.id} className="hover:bg-gray-50 dark:hover:bg-gray-700/50">
-                                            <td className="px-4 py-2 font-mono text-gray-700 dark:text-gray-300">{ticket.id}</td>
+                                            <td className="px-4 py-2 font-mono text-gray-700 dark:text-gray-300">
+                                                {onViewTicket ? (
+                                                    <button 
+                                                        onClick={() => onViewTicket(ticket)}
+                                                        className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                    >
+                                                        {ticket.id}
+                                                    </button>
+                                                ) : (
+                                                    ticket.id
+                                                )}
+                                            </td>
                                             <td className="px-4 py-2 text-gray-700 dark:text-gray-300">{ticket.category}</td>
                                             <td className="px-4 py-2 text-center"><PriorityBadge priority={ticket.priority} /></td>
                                             <td className="px-4 py-2 text-center"><StatusBadge status={ticket.status} /></td>
@@ -116,7 +128,18 @@ const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({ customer, tic
                             <div key={ticket.id} className="bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg p-3">
                                 <div className="flex justify-between items-start mb-2">
                                     <div className="flex-1">
-                                        <p className="font-mono text-sm text-gray-700 dark:text-gray-300">{ticket.id}</p>
+                                        <p className="font-mono text-sm text-gray-700 dark:text-gray-300">
+                                            {onViewTicket ? (
+                                                <button 
+                                                    onClick={() => onViewTicket(ticket)}
+                                                    className="text-blue-600 dark:text-blue-400 hover:underline font-medium"
+                                                >
+                                                    {ticket.id}
+                                                </button>
+                                            ) : (
+                                                ticket.id
+                                            )}
+                                        </p>
                                         <p className="text-sm text-gray-600 dark:text-gray-400 mt-1">{ticket.category}</p>
                                     </div>
                                     <div className="text-right space-y-1">

@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 export function useRole() {
   const auth = useAuth();
   const user = auth?.user;
+  console.log('useRole', user);
 
   /**
    * Mengecek apakah pengguna adalah admin

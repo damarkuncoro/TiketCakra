@@ -10,9 +10,10 @@ interface HeaderProps {
   theme: string;
   onToggleTheme: () => void;
   onToggleSidebar: () => void;
+  hideCreateButton?: boolean;
 }
 
-const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onToggleTheme, onToggleSidebar }) => {
+const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onToggleTheme, onToggleSidebar, hideCreateButton = false }) => {
   const { authState, logout } = useAuth();
   const { isAdmin } = useRole();
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -67,14 +68,16 @@ const Header: React.FC<HeaderProps> = ({ title, onCreateNewTicket, theme, onTogg
           >
             <Icon name={theme === 'light' ? 'fas fa-moon' : 'fas fa-sun'} className="h-4 w-4 lg:h-5 lg:w-5" />
           </button>
-          <button
-            onClick={onCreateNewTicket}
-            className="flex items-center justify-center px-2 lg:px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200 text-sm lg:text-base"
-          >
-            <Icon name="fas fa-plus-circle" className="h-4 w-4 lg:h-5 lg:w-5 lg:mr-2" />
-            <span className="hidden lg:inline ml-2">Buat Tiket Baru</span>
-            <span className="lg:hidden ml-1">Buat</span>
-          </button>
+          {!hideCreateButton && (
+            <button
+              onClick={onCreateNewTicket}
+              className="flex items-center justify-center px-2 lg:px-4 py-2 bg-blue-600 text-white rounded-lg shadow-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all duration-200 text-sm lg:text-base"
+            >
+              <Icon name="fas fa-plus-circle" className="h-4 w-4 lg:h-5 lg:w-5 lg:mr-2" />
+              <span className="hidden lg:inline ml-2">Buat Tiket Baru</span>
+              <span className="lg:hidden ml-1">Buat</span>
+            </button>
+          )}
           
           {/* User Menu */}
           <div className="relative">
