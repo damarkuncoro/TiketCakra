@@ -19,6 +19,7 @@ export const useFetchInterceptor = (
   
   useEffect(() => {
     const originalFetch = window.fetch;
+    console.log('originalFetch', originalFetch)
     
     window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
       const requestInit = init || {};
@@ -38,6 +39,8 @@ export const useFetchInterceptor = (
           requestInit.headers = headers;
         }
       }
+      console.log('input', input)
+      console.log('requestInit', requestInit)
 
       const response = await originalFetch(input, requestInit);
       

@@ -38,7 +38,7 @@ export const updateProfileSchema = z.object({
  * Schema validasi untuk parameter user ID
  */
 export const userIdParamSchema = z.object({
-  id: z.string().uuid('Format ID tidak valid')
+  id: z.string().min(1, 'ID wajib diisi').regex(/^c[a-z0-9]{24}$/, 'Format ID tidak valid')
 });
 
 /**

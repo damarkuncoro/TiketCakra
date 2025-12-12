@@ -1,6 +1,6 @@
 import React from 'react';
 import { Ticket, TicketHistory, HistoryType } from '../../types';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 
 interface ActivityHistoryPanelProps {
   ticket: Ticket | null;

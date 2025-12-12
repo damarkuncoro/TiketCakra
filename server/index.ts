@@ -1,9 +1,10 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
-import { customerRoutes } from './routes/customers';
+import customerRoutes from './routes/customers';
 import { ticketRoutes } from './routes/tickets';
 import { authRoutes } from './routes/auth';
+import healthRoutes from './routes/health';
 import { connectDatabase } from '../lib/database';
 
 // Debug: Verify authRoutes import
@@ -38,13 +39,8 @@ console.log('🔧 Middleware setup complete');
 app.use('/api/auth', authRoutes);
 app.use('/api/customers', customerRoutes);
 app.use('/api/tickets', ticketRoutes);
-
-/**
- * Health check endpoint
- */
-app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'Server is running' });
-});
+app.use('/health', healthRoutes);
+app.use('/api/health', healthRoutes);
 
 /**
  * Error handling middleware
@@ -64,10 +60,29 @@ async function startServer() {
     console.log('✅ Database connected successfully');
     
     // Start server
-    app.listen(PORT, () => {
+    const server = app.listen(PORT, () => {
       console.log(`🚀 Server running on http://localhost:${PORT}`);
       console.log(`📊 API endpoints available at http://localhost:${PORT}/api`);
+      console.log('🔄 Server is ready to accept requests...');
     });
+    
+    // Keep server alive
+    process.on('SIGTERM', () => {
+      console.log('🛑 SIGTERM received, shutting down gracefully');
+      server.close(() => {
+        console.log('✅ Server closed');
+        process.exit(0);
+      });
+    });
+    
+    process.on('SIGINT', () => {
+      console.log('🛑 SIGINT received, shutting down gracefully');
+      server.close(() => {
+        console.log('✅ Server closed');
+        process.exit(0);
+      });
+    });
+    
   } catch (error) {
     console.error('❌ Failed to start server:', error);
     process.exit(1);
@@ -75,3 +90,8 @@ async function startServer() {
 }
 
 startServer();
+
+// Keep process alive
+setInterval(() => {
+  // This keeps the process running
+}, 1000);

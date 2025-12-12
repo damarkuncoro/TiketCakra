@@ -9,11 +9,18 @@ function getHeaders(): HeadersInit {
   console.log('getHeaders');
   const token = localStorage.getItem('authToken');
   console.log('token', token);
-  return {
+  
+  const headers: HeadersInit = {
     'Content-Type': 'application/json',
-    'Authorization': `Bearer ${token}`,
     'Accept': 'application/json',
   };
+  
+  // Hanya tambahkan Authorization header jika token ada dan bukan null
+  if (token && token !== 'null') {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  
+  return headers;
 }
 
 /**

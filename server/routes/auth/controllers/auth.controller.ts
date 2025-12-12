@@ -21,7 +21,7 @@ export class AuthController {
   static async login(req: Request, res: Response): Promise<void> {
     try {
       const validatedData = loginSchema.parse(req.body) as LoginInput;
-      const result = await AuthService.login(validatedData);
+      const result = await AuthService.login(validatedData as { username: string; password: string });
 
       res.json({
         message: 'Login berhasil',
@@ -134,7 +134,10 @@ export class AuthController {
       }
 
       const validatedData = updateProfileSchema.parse(req.body) as UpdateProfileInput;
-      const updatedUser = await AuthService.updateProfile(req.user.userId, validatedData);
+      const updatedUser = await AuthService.updateProfile(req.user.userId, {
+        username: validatedData.username || '',
+        email: validatedData.email || ''
+      });
 
       res.json({
         message: 'Profil berhasil diperbarui',
@@ -169,7 +172,10 @@ export class AuthController {
       }
 
       const validatedData = changePasswordSchema.parse(req.body) as ChangePasswordInput;
-      await AuthService.changePassword(req.user.userId, validatedData);
+      await AuthService.changePassword(req.user.userId, {
+        currentPassword: validatedData.currentPassword,
+        newPassword: validatedData.newPassword
+      });
 
       res.json({ message: 'Password berhasil diubah' });
     } catch (error) {

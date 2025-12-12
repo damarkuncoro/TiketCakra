@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 import { TicketHistory, HistoryType } from '../../types';
 
 interface TicketReplyHistoryProps {

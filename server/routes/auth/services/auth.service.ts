@@ -1,6 +1,6 @@
 import { PrismaClient } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
-import * as jwt from 'jsonwebtoken';
+import jwt from 'jsonwebtoken';
 import { LoginData, RegisterData, ChangePasswordData, UpdateProfileData, UserResponse, JWTPayload } from '../types/auth.types';
 
 const prisma = new PrismaClient();

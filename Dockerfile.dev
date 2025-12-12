@@ -1,0 +1,113 @@
+# Multi-stage Dockerfile untuk development TiketCakra
+# Stage 1: Base development image
+FROM node:18-alpine AS base
+
+# Install pnpm dan dependencies sistem
+RUN npm install -g pnpm
+RUN apk add --no-cache git curl
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# Install dependencies
+RUN pnpm install
+
+# Stage 2: Development environment
+FROM base AS development
+
+# Install development tools
+RUN apk add --no-cache \
+    bash \
+    vim \
+    nano \
+    htop \
+    procps
+
+# Copy source code
+COPY . .
+
+# Generate Prisma client
+RUN pnpm prisma generate
+
+# Create uploads directory
+RUN mkdir -p uploads
+
+# Set permissions
+RUN chown -R node:node /app
+USER node
+
+# Expose ports
+EXPOSE 3000 5173 24678 5555
+
+# Default command untuk development
+CMD ["pnpm", "dev:full"]
+
+# Stage 3: Testing environment
+FROM development AS testing
+
+# Install testing dependencies
+RUN pnpm install --dev
+
+# Copy test files
+COPY --chown=node:node tests/ ./tests/
+COPY --chown=node:node jest.config.js ./
+COPY --chown=node:node vitest.config.ts ./
+
+# Run tests
+CMD ["pnpm", "test"]
+
+# Stage 4: Build stage untuk production
+FROM base AS builder
+
+# Copy source code
+COPY . .
+
+# Generate Prisma client
+RUN pnpm prisma generate
+
+# Build aplikasi
+RUN pnpm build
+
+# Stage 5: Production image
+FROM node:18-alpine AS production
+
+# Install pnpm
+RUN npm install -g pnpm
+
+# Set working directory
+WORKDIR /app
+
+# Copy package files
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+
+# Install production dependencies only
+RUN pnpm install --frozen-lockfile --prod
+
+# Copy built application dari builder stage
+COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs
+RUN adduser -S tiketcakra -u 1001
+
+# Create uploads directory
+RUN mkdir -p uploads
+RUN chown -R tiketcakra:nodejs /app
+
+USER tiketcakra
+
+# Expose ports
+EXPOSE 3000 5173
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3000/health || exit 1
+
+# Start command
+CMD ["pnpm", "start"]

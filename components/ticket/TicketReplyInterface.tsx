@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Ticket, TicketHistory, HistoryType } from '../../types';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 import TicketReplyTemplates from './TicketReplyTemplates';
 import TicketReplyHistory from './TicketReplyHistory';
 

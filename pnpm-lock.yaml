@@ -53,6 +53,9 @@ importers:
       recharts:
         specifier: ^3.1.0
         version: 3.1.2(@types/react@19.1.9)(react-dom@19.1.1(react@19.1.1))(react-is@19.1.1)(react@19.1.1)(redux@5.0.1)
+      tsx:
+        specifier: ^4.19.1
+        version: 4.20.3
       zod:
         specifier: ^3.23.8
         version: 3.25.76
@@ -69,9 +72,6 @@ importers:
       concurrently:
         specifier: ^9.2.0
         version: 9.2.0
-      tsx:
-        specifier: ^4.19.1
-        version: 4.20.3
       typescript:
         specifier: ~5.8.2
         version: 5.8.3

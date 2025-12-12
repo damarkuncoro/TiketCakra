@@ -1,5 +1,5 @@
 {
-  "name": "dashboard-tiket-keluhan-pelanggan",
+  "name": "tickets",
   "private": true,
   "version": "0.0.0",
   "type": "module",
@@ -8,12 +8,29 @@
     "dev:server": "tsx server/index.ts",
     "dev:full": "concurrently \"pnpm dev:server\" \"pnpm dev\"",
     "build": "vite build",
+    "build:server": "tsc --project tsconfig.server.json",
     "preview": "vite preview",
+    "start": "tsx server/index.ts",
+    "start:server": "node server/index.js",
+    "start:frontend": "vite preview --host 0.0.0.0 --port 5173",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
+    "db:migrate:prod": "prisma migrate deploy",
     "db:studio": "prisma studio",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:seed": "tsx prisma/seed.ts",
+    "docker:build": "docker build -t tiketcakra .",
+    "docker:build:server": "docker build -f Dockerfile.server -t tiketcakra-server .",
+    "docker:build:frontend": "docker build -f Dockerfile.frontend -t tiketcakra-frontend .",
+    "docker:run": "docker run -p 3000:3000 -p 5173:5173 tiketcakra",
+    "docker:up": "docker-compose up -d",
+    "docker:down": "docker-compose down",
+    "docker:logs": "docker-compose logs -f",
+    "docker:logs:server": "docker-compose logs -f server",
+    "docker:logs:frontend": "docker-compose logs -f frontend",
+    "docker:rebuild": "docker-compose down && docker-compose build --no-cache && docker-compose up -d",
+    "docker:restart:server": "docker-compose restart server",
+    "docker:restart:frontend": "docker-compose restart frontend"
   },
   "dependencies": {
     "@google/genai": "^1.12.0",
@@ -31,6 +48,7 @@
     "react-dom": "^19.1.1",
     "react-router-dom": "^7.8.0",
     "recharts": "^3.1.0",
+    "tsx": "^4.19.1",
     "zod": "^3.23.8"
   },
   "devDependencies": {
@@ -38,7 +56,6 @@
     "@types/jsonwebtoken": "^9.0.7",
     "@types/node": "^22.14.0",
     "concurrently": "^9.2.0",
-    "tsx": "^4.19.1",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }

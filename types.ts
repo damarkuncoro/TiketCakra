@@ -48,17 +48,19 @@ export interface AISuggestion {
 }
 
 export interface Customer {
-    id: string; // Using customerNumber as the unique ID
+    id: string;
     customerNumber: string;
     name: string;
-    subscriptionDate: string; // ISO date string
+    subscriptionDate: Date;
     speed: string;
     price: number;
-    taxId?: string; // NPWP
+    taxId?: string;
     phoneNumber: string;
     address: string;
     topology?: string;
     notes?: string;
+    createdAt: Date;
+    updatedAt: Date;
     // These will be calculated on the fly
     totalTickets?: number;
     openTickets?: number;
@@ -68,6 +70,7 @@ export interface User {
   id: string;
   username: string;
   email: string;
+  fullName: string;
   role: 'ADMIN' | 'OPERATOR';
   isActive: boolean;
   createdAt: string;

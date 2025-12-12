@@ -1,0 +1,46 @@
+# Stage build
+FROM node:18-slim AS builder
+WORKDIR /app
+
+COPY .dockerignore.server .dockerignore
+
+RUN apt-get update && apt-get install -y python3 make g++ \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+RUN pnpm rebuild bcrypt
+
+COPY . .
+RUN pnpm prisma generate
+
+# Stage production
+FROM node:18-slim AS production
+WORKDIR /app
+
+# Install runtime dependencies (supaya bcrypt native module bisa jalan)
+RUN apt-get update && apt-get install -y curl libstdc++6 ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN npm install -g pnpm
+
+COPY package.json pnpm-lock.yaml ./
+
+# Copy node_modules dan source code yang sudah jadi
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/server ./server
+COPY --from=builder /app/prisma ./prisma
+COPY --from=builder /app/lib ./lib
+COPY --from=builder /app/services ./services
+COPY --from=builder /app/types.ts ./types.ts
+COPY .env.example .env
+
+RUN pnpm prisma generate
+
+USER node
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3000/health || exit 1
+
+CMD ["npx", "tsx", "server/index.ts"]

@@ -3,18 +3,12 @@
  */
 export { default as CreateUserForm } from './CreateUserForm';
 export { default as UserList } from './UserList';
+export { default as UserProfile } from './UserProfile';
+export { default as EditUser } from './EditUser';
 export { default as useUserManagement } from './useUserManagement';
 
-// Export types yang mungkin dibutuhkan
-export interface User {
-  id: string;
-  username: string;
-  email: string;
-  role: 'ADMIN' | 'OPERATOR';
-  isActive: boolean;
-  createdAt: string;
-  updatedAt: string;
-}
+// Export types dari file types utama
+export type { User } from '../../types';
 
 export interface NewUserData {
   username: string;

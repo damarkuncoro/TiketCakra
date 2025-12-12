@@ -1,16 +1,35 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { Icon } from './Icon';
+import { Icon } from '../components/shared/Icon';
 import { CreateUserForm, UserList, useUserManagement, User } from './user';
+import { useNotification } from '../hooks/useNotification';
+import { LoadingSpinner, ErrorMessage, SearchInput, SuccessMessage } from './customer/components';
 
 /**
  * Halaman manajemen pengguna - hanya dapat diakses oleh admin
- * Menggunakan komponen terpisah untuk create dan list users
+ * Menggunakan desain yang seragam dengan CustomersPage
  */
 const UserManagementPage: React.FC = () => {
+  const navigate = useNavigate();
   const { authState } = useAuth();
   const { users, loading, error, refreshUsers, clearError } = useUserManagement();
+  const { notification, showSuccess, hideNotification } = useNotification();
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  /**
+   * Filter users berdasarkan search term
+   */
+  const filteredUsers = useMemo(() => {
+    if (!searchTerm) return users;
+    
+    return users.filter(user => 
+      user.username.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      user.role.toLowerCase().includes(searchTerm.toLowerCase())
+    );
+  }, [users, searchTerm]);
 
   /**
    * Menangani ketika user berhasil dibuat
@@ -18,6 +37,7 @@ const UserManagementPage: React.FC = () => {
   const handleUserCreated = () => {
     setShowCreateForm(false);
     refreshUsers();
+    showSuccess('User berhasil dibuat!');
   };
 
   /**
@@ -27,95 +47,132 @@ const UserManagementPage: React.FC = () => {
     setShowCreateForm(false);
   };
 
-
-
-
-
-  // useEffect dihapus karena useUserManagement sudah menangani loading awal
+  /**
+   * Handle navigasi ke profile user
+   */
+  const handleUserClick = (userId: string) => {
+    navigate(`/users/${userId}`);
+  };
 
   // Cek apakah user adalah admin
   if (authState.user?.role !== 'ADMIN') {
     return (
-      <div className="max-w-4xl mx-auto">
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-8">
-          <div className="text-center">
-            <Icon name="fas fa-exclamation-triangle" className="h-12 w-12 text-red-500 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 dark:text-white mb-2">
-              Akses Ditolak
-            </h3>
-            <p className="text-gray-600 dark:text-gray-400 mb-4">
-              Anda tidak memiliki izin untuk mengakses halaman ini.
-            </p>
-            <p className="text-sm text-gray-500 dark:text-gray-400">
-              Hanya administrator yang dapat mengelola pengguna.
-            </p>
-          </div>
+      <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+        <div className="container mx-auto px-4 py-8">
+          <ErrorMessage
+            title="Akses Ditolak"
+            message="Anda tidak memiliki izin untuk mengakses halaman ini. Hanya administrator yang dapat mengelola pengguna."
+            variant="error"
+            action={
+              <button
+                onClick={() => navigate('/')}
+                className="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors"
+              >
+                Kembali ke Dashboard
+              </button>
+            }
+          />
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900 dark:text-white mb-2">
-          Manajemen Pengguna
-        </h1>
-        <p className="text-gray-600 dark:text-gray-400">
-          Kelola pengguna sistem dan hak akses mereka
-        </p>
-      </div>
+  if (loading) {
+    return <LoadingSpinner message="Memuat data pengguna..." />;
+  }
 
-      {/* Error Message */}
-      {error && (
-        <div className="mb-6 p-4 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
-          <div className="flex justify-between items-center">
-            <p className="text-red-600 dark:text-red-400">{error}</p>
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800">
+      <div className="container mx-auto px-4 py-8">
+        {/* Header */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="flex items-center gap-4">
+              <div className="flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-r from-purple-500 to-indigo-500">
+                <Icon name="fas fa-users-cog" className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                <h1 className="text-3xl font-bold text-gray-800 dark:text-white">Manajemen Pengguna</h1>
+                <p className="text-gray-600 dark:text-gray-400 mt-1">
+                  Kelola pengguna sistem dan hak akses mereka
+                </p>
+              </div>
+            </div>
             <button
-              onClick={clearError}
-              className="text-red-400 hover:text-red-600 dark:text-red-300 dark:hover:text-red-100"
+              onClick={() => setShowCreateForm(!showCreateForm)}
+              className="bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-6 py-3 rounded-lg hover:from-purple-600 hover:to-indigo-600 transition-all duration-200 flex items-center gap-2 shadow-lg"
             >
-              <Icon name="fas fa-times" className="w-4 h-4" />
+              <Icon name="fas fa-plus" className="w-5 h-5" />
+              Tambah Pengguna
             </button>
           </div>
         </div>
-      )}
 
-      {/* Action Buttons */}
-      <div className="mb-6 flex justify-between items-center">
-        <button
-          onClick={() => setShowCreateForm(!showCreateForm)}
-          className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors duration-200 flex items-center space-x-2"
-        >
-          <Icon name="fas fa-plus" className="w-4 h-4" />
-          <span>Tambah Pengguna</span>
-        </button>
-        
-        <button
-          onClick={refreshUsers}
-          disabled={loading}
-          className="px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-colors duration-200 flex items-center space-x-2 disabled:opacity-50"
-        >
-          <Icon name={loading ? "fas fa-spinner fa-spin" : "fas fa-sync-alt"} className="w-4 h-4" />
-          <span>Refresh</span>
-        </button>
-      </div>
+        {/* Search and Filters */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-lg p-6 mb-8">
+          <div className="flex flex-col lg:flex-row gap-4">
+            <div className="flex-1">
+              <SearchInput
+                value={searchTerm}
+                onChange={setSearchTerm}
+                placeholder="Cari berdasarkan username, email, atau role..."
+                size="lg"
+              />
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="text-sm text-gray-600 dark:text-gray-400">Total: {filteredUsers.length} pengguna</span>
+              <button
+                onClick={refreshUsers}
+                disabled={loading}
+                className="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 disabled:opacity-50 transition-colors flex items-center gap-2"
+              >
+                <Icon name={loading ? "fas fa-spinner fa-spin" : "fas fa-sync-alt"} className="w-4 h-4" />
+                Refresh
+              </button>
+            </div>
+          </div>
+        </div>
 
-      {/* Create User Form */}
-      {showCreateForm && (
-        <CreateUserForm
-          onUserCreated={handleUserCreated}
-          onCancel={handleCreateCancel}
+        {/* Error Message */}
+        {error && (
+          <ErrorMessage
+            title="Terjadi Kesalahan"
+            message={error}
+            variant="error"
+            className="mb-8"
+            onClose={clearError}
+          />
+        )}
+
+        {/* Success Message */}
+        {notification.show && notification.variant === 'success' && (
+          <SuccessMessage
+            title={notification.title || 'Berhasil'}
+            message={notification.message}
+            variant="success"
+            className="mb-8"
+            onClose={hideNotification}
+          />
+        )}
+
+        {/* Create User Form */}
+        {showCreateForm && (
+          <div className="mb-8">
+            <CreateUserForm
+              onUserCreated={handleUserCreated}
+              onCancel={handleCreateCancel}
+            />
+          </div>
+        )}
+
+        {/* Users List */}
+        <UserList
+          users={filteredUsers}
+          loading={loading}
+          onRefresh={refreshUsers}
+          onUserClick={handleUserClick}
         />
-      )}
-
-      {/* Users List */}
-      <UserList
-        users={users}
-        loading={loading}
-        onRefresh={refreshUsers}
-      />
+      </div>
     </div>
   );
 };

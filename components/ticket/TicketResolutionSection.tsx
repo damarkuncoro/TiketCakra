@@ -1,6 +1,6 @@
 import React from 'react';
 import { Ticket, TicketStatus } from '../../types';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 
 interface TicketResolutionSectionProps {
   ticket: Ticket | null;

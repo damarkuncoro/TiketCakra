@@ -10,6 +10,7 @@ import {
   UpdateProfileInput,
   UserIdParam
 } from '../validators/auth.validators';
+import { RegisterData, UpdateProfileData } from '../types/auth.types';
 
 /**
  * Controller untuk operasi user management (admin only)
@@ -27,7 +28,13 @@ export class UserController {
       }
 
       const validatedData: RegisterInput = registerSchema.parse(req.body);
-      const newUser = await UserService.createUser(validatedData);
+      const registerData: RegisterData = {
+        username: validatedData.username,
+        email: validatedData.email,
+        password: validatedData.password,
+        role: validatedData.role
+      };
+      const newUser = await UserService.createUser(registerData);
 
       res.status(201).json({
         message: 'User berhasil didaftarkan',
@@ -75,28 +82,50 @@ export class UserController {
    */
   static async updateUser(req: AuthenticatedRequest, res: Response): Promise<void> {
     try {
+      console.log('🔄 UserController.updateUser: Request received');
+      console.log('📝 Request params:', req.params);
+      console.log('📝 Request body:', req.body);
+      console.log('📝 Request user:', req.user);
+      
       // Validasi role admin
       if (!req.user || req.user.role !== 'ADMIN') {
+        console.log('❌ UserController.updateUser: Access denied - not admin');
         res.status(403).json({ error: 'Hanya admin yang dapat mengubah data user' });
         return;
       }
 
-      const { id: userId } = userIdParamSchema.parse(req.params) as UserIdParam;
-      const validatedData: UpdateProfileInput = updateProfileSchema.parse(req.body);
+      console.log('✅ UserController.updateUser: Admin access validated');
       
-      const updatedUser = await UserService.updateUser(userId, validatedData);
+      const { id: userId } = userIdParamSchema.parse(req.params) as UserIdParam;
+      console.log('✅ UserController.updateUser: User ID validated:', userId);
+      
+      const validatedData: UpdateProfileInput = updateProfileSchema.parse(req.body);
+      console.log('✅ UserController.updateUser: Request body validated:', validatedData);
+      
+      const updateData: UpdateProfileData = {
+        username: validatedData.username,
+        email: validatedData.email
+      };
+      console.log('✅ UserController.updateUser: Update data prepared:', updateData);
+      
+      const updatedUser = await UserService.updateUser(userId, updateData);
+      console.log('✅ UserController.updateUser: User updated successfully');
 
       res.json({
         message: 'User berhasil diperbarui',
         user: updatedUser
       });
     } catch (error) {
+      console.log('❌ UserController.updateUser: Error occurred:', error);
+      
       if (error instanceof z.ZodError) {
+        console.log('❌ UserController.updateUser: Zod validation error:', error.errors);
         res.status(400).json({ error: 'Validation error', details: error.errors });
         return;
       }
       
       if (error instanceof Error) {
+        console.log('❌ UserController.updateUser: Error message:', error.message);
         if (error.message === 'User tidak ditemukan') {
           res.status(404).json({ error: error.message });
           return;
@@ -107,7 +136,7 @@ export class UserController {
         }
       }
       
-      console.error('Error updating user:', error);
+      console.error('❌ UserController.updateUser: Unexpected error:', error);
       res.status(500).json({ error: 'Gagal memperbarui user' });
     }
   }

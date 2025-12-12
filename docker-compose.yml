@@ -1,0 +1,101 @@
+services:
+  # Database PostgreSQL
+  postgres:
+    image: postgres:15
+    container_name: tiketcakra-postgres
+    environment:
+      POSTGRES_DB: tiketcakra
+      POSTGRES_USER: tiketcakra
+      POSTGRES_PASSWORD: tiketcakra123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - tiketcakra-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tiketcakra"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Redis untuk caching dan session
+  redis:
+    image: redis:7-alpine
+    container_name: tiketcakra-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - tiketcakra-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Backend Server
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+    container_name: tiketcakra-server
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://tiketcakra:tiketcakra123@postgres:5432/tiketcakra
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=your-super-secret-jwt-key-change-this-in-production
+      - PORT=3000
+    ports:
+      - "3001:3000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - tiketcakra-network
+    volumes:
+      - ./uploads:/app/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: tiketcakra-frontend
+    environment:
+      - VITE_API_URL=http://localhost:3001/api
+    ports:
+      - "8080:80"
+    depends_on:
+      - server
+    networks:
+      - tiketcakra-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+
+
+volumes:
+  postgres_data:
+    driver: local
+  redis_data:
+    driver: local
+
+networks:
+  tiketcakra-network:
+    driver: bridge

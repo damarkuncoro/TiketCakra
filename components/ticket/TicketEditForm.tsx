@@ -1,6 +1,6 @@
 import React from 'react';
 import { TicketStatus, Priority } from '../../types';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 
 interface TicketFormData {
   customerName: string;

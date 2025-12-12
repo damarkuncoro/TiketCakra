@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { Icon } from '../Icon';
+import { Icon } from '../layout/Icon';
 
 interface CreateUserFormProps {
   onUserCreated: () => void;
@@ -19,6 +19,8 @@ interface NewUserData {
  * Menangani validasi, pengiriman data, dan error handling
  */
 const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel }) => {
+  console.log('🚀 CreateUserForm: Component rendered');
+  
   const { authState } = useAuth();
   const [newUser, setNewUser] = useState<NewUserData>({
     username: '',
@@ -28,23 +30,34 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel
   });
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  
+  console.log('📊 CreateUserForm: State values', {
+    newUser,
+    error,
+    isSubmitting,
+    hasToken: !!authState.token
+  });
 
   /**
    * Menangani pengiriman form untuk membuat pengguna baru
    */
   const handleSubmit = async (e: React.FormEvent) => {
+    console.log('📝 CreateUserForm: handleSubmit called', { newUser });
     e.preventDefault();
     
     // Validasi token sebelum mengirim request
     if (!authState.token) {
+      console.log('❌ CreateUserForm: No auth token found');
       setError('Token autentikasi tidak ditemukan. Silakan login ulang.');
       return;
     }
     
+    console.log('🔄 CreateUserForm: Starting submission process');
     setIsSubmitting(true);
     setError(null);
     
     try {
+      console.log('🌐 CreateUserForm: Sending API request to register user');
       const response = await fetch('http://localhost:3001/api/auth/register', {
         method: 'POST',
         headers: {
@@ -53,22 +66,30 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel
         },
         body: JSON.stringify(newUser)
       });
+      
+      console.log('📡 CreateUserForm: API response received', { status: response.status, ok: response.ok });
 
       if (!response.ok) {
+        console.log('❌ CreateUserForm: API request failed', { status: response.status });
         const errorData = await response.json();
+        console.log('❌ CreateUserForm: Error data received', errorData);
         
         // Handle specific error cases
         if (response.status === 401) {
+          console.log('🔐 CreateUserForm: Authentication error');
           setError('Sesi Anda telah berakhir. Silakan login ulang.');
         } else if (response.status === 403) {
+          console.log('🚫 CreateUserForm: Authorization error');
           setError('Anda tidak memiliki izin untuk melakukan tindakan ini.');
         } else {
+          console.log('💥 CreateUserForm: General error');
           setError(errorData.error || `Gagal membuat pengguna (${response.status})`);
         }
         return;
       }
 
       // Reset form dan notify parent
+      console.log('✅ CreateUserForm: User created successfully, resetting form');
       setNewUser({
         username: '',
         email: '',
@@ -76,11 +97,16 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel
         role: 'OPERATOR'
       });
       
+      console.log('🔄 CreateUserForm: Calling onUserCreated callback');
       onUserCreated();
+      
+      console.log('🎉 CreateUserForm: Showing success alert');
       alert('Pengguna berhasil dibuat!');
     } catch (err) {
+      console.log('💥 CreateUserForm: Exception caught', err);
       setError(err instanceof Error ? err.message : 'Terjadi kesalahan');
     } finally {
+      console.log('🔄 CreateUserForm: Submission process completed');
       setIsSubmitting(false);
     }
   };
@@ -89,6 +115,7 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel
    * Menangani perubahan input form
    */
   const handleInputChange = (field: keyof NewUserData, value: string) => {
+    console.log('📝 CreateUserForm: Input changed', { field, value: field === 'password' ? '***' : value });
     setNewUser(prev => ({ ...prev, [field]: value }));
   };
 
@@ -167,7 +194,10 @@ const CreateUserForm: React.FC<CreateUserFormProps> = ({ onUserCreated, onCancel
           <div className="flex justify-end space-x-3">
             <button
               type="button"
-              onClick={onCancel}
+              onClick={() => {
+                console.log('❌ CreateUserForm: Cancel button clicked');
+                onCancel();
+              }}
               disabled={isSubmitting}
               className="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-600 border border-gray-300 dark:border-gray-500 rounded-md shadow-sm hover:bg-gray-50 dark:hover:bg-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
             >
